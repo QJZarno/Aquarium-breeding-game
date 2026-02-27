@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aquascape</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--abyss:#060c18;--teal:#00c8a8;--mint:#7fffd4;--gold:#f0c040;--coral:#ff6b6b;--text:#c8e6f0;--dim:#5a8ca0;--panel:rgba(8,16,34,0.97);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Space Mono',monospace;background:var(--abyss);color:var(--text);height:100vh;overflow:hidden;}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(4,10,22,.98);border-bottom:1px solid rgba(0,200,168,.2);z-index:100;position:relative;}
+.logo{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:300;letter-spacing:4px;color:var(--mint);font-style:italic;}
+.logo span{color:var(--teal);font-weight:600;font-style:normal;}
+.stats-bar{display:flex;gap:12px;align-items:center;}
+.stat{display:flex;flex-direction:column;align-items:center;}
+.sv{color:var(--gold);font-size:.76rem;font-weight:700;}
+.sl{color:var(--dim);font-size:.46rem;letter-spacing:1px;}
+/* Speed slider */
+#speed-wrap{display:flex;align-items:center;gap:6px;}
+#speed-lbl{font-family:'Space Mono',monospace;font-size:.52rem;color:var(--teal);letter-spacing:1px;min-width:46px;text-align:right;}
+#speed-slider{width:72px;height:3px;accent-color:var(--teal);cursor:pointer;}
+#speed-wrap.fast #speed-lbl{color:var(--gold);}
+.game-layout{display:grid;grid-template-columns:1fr 308px;height:calc(100vh - 48px);}
+.tank-section{position:relative;overflow:hidden;background:linear-gradient(180deg,#04101c 0%,#091f36 18%,#0c2f54 52%,#092440 100%);}
+.tank-glass{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.055) 0%,transparent 2.5%,transparent 97.5%,rgba(255,255,255,.055) 100%),linear-gradient(180deg,rgba(255,255,255,.08) 0%,transparent 1.2%);pointer-events:none;z-index:22;}
+#condensation-canvas{position:absolute;inset:0;z-index:21;pointer-events:none;}
+.light-rays{position:absolute;top:0;left:0;right:0;height:70%;pointer-events:none;z-index:4;overflow:hidden;}
+.ray{position:absolute;top:-10px;height:200%;background:linear-gradient(180deg,rgba(130,205,255,.06) 0%,transparent 68%);transform-origin:top center;animation:swayRay 10s ease-in-out infinite;}
+.ray:nth-child(1){left:9%;width:52px;--r:-5deg;}
+.ray:nth-child(2){left:24%;width:28px;--r:4deg;animation-delay:-3s;}
+.ray:nth-child(3){left:41%;width:75px;--r:-2deg;animation-delay:-6s;background:linear-gradient(180deg,rgba(100,190,255,.038) 0%,transparent 58%);}
+.ray:nth-child(4){left:61%;width:26px;--r:6deg;animation-delay:-1.5s;}
+.ray:nth-child(5){left:78%;width:48px;--r:-4deg;animation-delay:-4s;}
+@keyframes swayRay{0%,100%{transform:rotate(var(--r,-4deg));}50%{transform:rotate(calc(var(--r,-4deg)+5deg));}}
+#decor-layer{position:absolute;bottom:34px;left:0;right:0;height:190px;z-index:11;pointer-events:none;}
+#plants-layer{position:absolute;bottom:34px;left:0;right:0;height:240px;z-index:12;pointer-events:none;}
+#fish-layer{position:absolute;inset:0;z-index:15;}
+#particle-layer{position:absolute;inset:0;z-index:16;pointer-events:none;}
+.substrate-div{position:absolute;bottom:0;left:0;right:0;height:48px;background:linear-gradient(180deg,transparent 0%,rgba(155,125,65,.38) 42%,rgba(115,88,38,.68) 100%);z-index:10;}
+.substrate-div::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:radial-gradient(ellipse at 50% 0%,rgba(210,175,100,.48) 0%,transparent 68%);}
+.bubble{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.36),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.09);pointer-events:none;animation:floatUp linear infinite;}
+@keyframes floatUp{0%{opacity:.6;transform:translateY(0);}50%{transform:translateY(-44%) translateX(4px);}100%{opacity:0;transform:translateY(-120vh) translateX(-3px);}}
+.fish-tooltip{position:fixed;background:rgba(5,12,26,.97);border:1px solid var(--teal);padding:9px 13px;font-size:.57rem;color:var(--text);z-index:300;pointer-events:none;max-width:195px;line-height:1.85;border-radius:2px;}
+.fish-tooltip strong{color:var(--mint);font-size:.72rem;display:block;margin-bottom:2px;font-family:'Cormorant Garamond',serif;font-weight:400;font-style:italic;}
+/* PANEL */
+.right-panel{background:var(--panel);border-left:1px solid rgba(0,200,168,.13);display:flex;flex-direction:column;overflow:hidden;}
+.tab-bar{display:flex;border-bottom:1px solid rgba(0,200,168,.13);}
+.tab{flex:1;padding:7px 1px;font-size:.47rem;letter-spacing:.3px;text-align:center;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:all .2s;text-transform:uppercase;}
+.tab:hover{color:var(--teal);}
+.tab.active{color:var(--mint);border-bottom-color:var(--teal);}
+.panel-content{flex:1;overflow-y:auto;padding:12px;}
+.panel-content::-webkit-scrollbar{width:3px;}
+.panel-content::-webkit-scrollbar-thumb{background:rgba(0,200,168,.5);border-radius:2px;}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+.stitle{font-family:'Cormorant Garamond',serif;font-size:.88rem;color:var(--mint);letter-spacing:2px;margin-bottom:8px;font-style:italic;border-bottom:1px solid rgba(0,200,168,.1);padding-bottom:2px;margin-top:11px;}
+.stitle:first-child{margin-top:0;}
+.bar-bg{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin:4px 0;}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s,background .5s;}
+.blabel{display:flex;justify-content:space-between;font-size:.53rem;color:var(--dim);}
+/* Inhabitant rows */
+.irow{display:flex;align-items:center;gap:4px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:.56rem;}
+.irow:last-child{border-bottom:none;}
+.iname{flex:1;color:var(--text);}
+.icount{color:var(--teal);font-weight:700;min-width:20px;text-align:right;}
+.sbtn{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.3);color:var(--coral);padding:2px 5px;font-size:.46rem;cursor:pointer;border-radius:2px;font-family:'Space Mono',monospace;transition:all .2s;}
+.sbtn:hover{background:rgba(255,107,107,.28);}
+.sabtn{background:rgba(255,107,107,.18);border:1px solid rgba(255,107,107,.38);color:var(--coral);padding:2px 5px;font-size:.46rem;cursor:pointer;border-radius:2px;font-family:'Space Mono',monospace;transition:all .2s;}
+.sabtn:hover{background:rgba(255,107,107,.38);}
+/* Shop cards */
+.shop-card{background:rgba(255,255,255,.018);border:1px solid rgba(0,200,168,.1);border-radius:3px;padding:8px;margin-bottom:6px;cursor:pointer;transition:all .2s;}
+.shop-card:hover:not(.unavailable){border-color:rgba(0,200,168,.42);background:rgba(0,200,168,.038);}
+.shop-card.unavailable{opacity:.3;cursor:not-allowed;pointer-events:none;}
+.shop-card.rarecard{border-color:rgba(255,215,0,.18);background:rgba(255,215,0,.012);}
+.shop-card.rarecard:hover:not(.unavailable){border-color:rgba(255,215,0,.5);background:rgba(255,215,0,.038);}
+.cname{font-family:'Cormorant Garamond',serif;font-size:.84rem;color:var(--mint);line-height:1.2;}
+.csci{font-size:.48rem;color:var(--dim);font-style:italic;font-family:'Cormorant Garamond',serif;}
+.cprice{font-size:.64rem;color:var(--gold);font-weight:700;}
+.cdesc{font-size:.52rem;color:var(--dim);line-height:1.5;margin:3px 0;}
+.cbreed{font-size:.5rem;color:#a5d6a7;margin:2px 0;} /* breed chance line */
+.ctags{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px;}
+.tag{font-size:.44rem;padding:1px 4px;border-radius:2px;letter-spacing:.3px;text-transform:uppercase;}
+.tbl{background:rgba(76,175,80,.2);color:#81c784;border:1px solid rgba(76,175,80,.3);}
+.tbm{background:rgba(255,193,7,.2);color:#ffd54f;border:1px solid rgba(255,193,7,.3);}
+.tbh{background:rgba(244,67,54,.2);color:#ef9a9a;border:1px solid rgba(244,67,54,.3);}
+.tpair{background:rgba(156,39,176,.2);color:#ce93d8;border:1px solid rgba(156,39,176,.3);}
+.tshoal{background:rgba(33,150,243,.2);color:#90caf9;border:1px solid rgba(33,150,243,.3);}
+.trare{background:rgba(255,215,0,.2);color:#ffd700;border:1px solid rgba(255,215,0,.35);}
+.tcave{background:rgba(100,60,20,.3);color:#d4a373;border:1px solid rgba(160,100,30,.4);}
+.tbottom{background:rgba(120,80,40,.2);color:#bcaaa4;border:1px solid rgba(140,100,50,.3);}
+/* Upgrades */
+.urow{display:flex;align-items:center;justify-content:space-between;padding:7px;background:rgba(255,255,255,.018);border:1px solid rgba(0,200,168,.08);border-radius:2px;margin-bottom:5px;}
+.uname{color:var(--text);font-size:.58rem;}
+.udesc{font-size:.49rem;color:var(--dim);margin-top:1px;}
+.uowned{color:var(--teal);font-size:.53rem;}
+.ubuy{color:var(--gold);font-size:.53rem;cursor:pointer;white-space:nowrap;}.ubuy:hover{text-decoration:underline;}
+.ulocked{color:var(--dim);font-size:.53rem;}
+/* Action buttons */
+.abtn{width:100%;padding:8px;background:linear-gradient(135deg,rgba(0,200,168,.12),rgba(0,80,160,.12));border:1px solid rgba(0,200,168,.3);color:var(--mint);font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:2px;cursor:pointer;transition:all .2s;text-transform:uppercase;margin-bottom:5px;}
+.abtn:hover{background:linear-gradient(135deg,rgba(0,200,168,.26),rgba(0,80,160,.26));}
+.abtn:disabled{opacity:.25;cursor:not-allowed;}
+/* LFS */
+.lfs-order{background:rgba(255,215,0,.04);border:1px solid rgba(255,215,0,.17);border-radius:3px;padding:7px;margin-bottom:6px;font-size:.54rem;}
+.lfs-title{color:var(--gold);margin-bottom:2px;font-size:.58rem;}
+.lfs-sub{color:var(--dim);}
+.lfs-btn{background:rgba(255,215,0,.13);border:1px solid rgba(255,215,0,.28);color:var(--gold);padding:3px 8px;font-size:.49rem;cursor:pointer;font-family:'Space Mono',monospace;border-radius:2px;margin-top:4px;}
+.lfs-btn:hover{background:rgba(255,215,0,.27);}
+/* Log */
+#event-log{font-size:.54rem;line-height:1.95;}
+.el-good{color:var(--teal);}
+.el-bad{color:var(--coral);}
+.el-spawn{color:#e040fb;}
+.el-rare{color:var(--gold);}
+.el-info{color:var(--dim);}
+/* Toast */
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(16px);background:rgba(5,11,24,.98);border:1px solid var(--teal);color:var(--mint);padding:7px 14px;font-size:.56rem;letter-spacing:.8px;opacity:0;transition:all .26s;z-index:999;pointer-events:none;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@keyframes sparkle{0%{opacity:1;transform:translate(0,0) scale(1);}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0);}}
+.spark{position:absolute;width:4px;height:4px;border-radius:50%;pointer-events:none;animation:sparkle .7s ease-out forwards;}
+@keyframes sway{0%,100%{transform:rotate(var(--t,2deg));}50%{transform:rotate(calc(var(--t,2deg)*-1.3));}}
+/* Intro */
+#intro-overlay{position:fixed;inset:0;background:rgba(3,7,16,.98);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;}
+.ititle{font-family:'Cormorant Garamond',serif;font-size:3.4rem;color:var(--mint);font-weight:300;letter-spacing:8px;font-style:italic;}
+.isub{font-size:.56rem;color:var(--dim);letter-spacing:3px;text-transform:uppercase;}
+.itank{width:460px;height:106px;background:linear-gradient(180deg,#061520 0%,#0b2440 55%,#091d34 100%);border:1px solid rgba(0,200,168,.17);overflow:hidden;margin:5px 0;}
+.ibtn{padding:11px 40px;background:transparent;border:1px solid var(--teal);color:var(--mint);font-family:'Cormorant Garamond',serif;font-size:.92rem;font-style:italic;letter-spacing:3px;cursor:pointer;transition:all .28s;margin-top:5px;}
+.ibtn:hover{background:rgba(0,200,168,.09);letter-spacing:5px;}
+/* end styles */
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro-overlay">
+  <div class="ititle">Aquascape</div>
+  <div class="isub">Breed · Grow · Aquascape</div>
+  <div class="itank"><canvas id="intro-canvas" width="460" height="106"></canvas></div>
+  <div style="font-size:.54rem;color:#3a6070;max-width:340px;text-align:center;line-height:2.2;letter-spacing:.3px;">
+    Two fancy guppies await in your bare 10-gallon tank.<br>Breed them, plant it beautifully, sell to the LFS.
+  </div>
+  <button class="ibtn" onclick="startGame()">Begin the Journey →</button>
+</div>
+
+<header>
+  <div class="logo">aqua<span>scape</span></div>
+  <div class="stats-bar">
+    <div class="stat"><span class="sv" id="hdr-money">$85.00</span><span class="sl">BUDGET</span></div>
+    <div class="stat"><span class="sv" id="hdr-day">Day 1</span><span class="sl">TIME</span></div>
+    <div class="stat"><span class="sv" id="hdr-tank">10 gal</span><span class="sl">TANK</span></div>
+    <div class="stat"><span class="sv" id="hdr-animals">2</span><span class="sl">ANIMALS</span></div>
+    <div class="stat"><span class="sv" id="hdr-bio" style="color:var(--teal)">12%</span><span class="sl">BIOLOAD</span></div>
+    <div id="speed-wrap">
+      <span id="speed-lbl">▶ 1×</span>
+      <input type="range" id="speed-slider" min="1" max="50" step="1" value="1" oninput="setSpeed(this.value)" title="Game speed">
+    </div>
+    <button id="music-btn" onclick="toggleMusic()" style="padding:4px 10px;font-family:'Space Mono',monospace;font-size:.52rem;background:rgba(127,255,212,.07);border:1px solid rgba(127,255,212,.25);color:var(--dim);cursor:pointer;letter-spacing:1px;border-radius:2px;transition:all .2s;">♪ OFF</button>
+    <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.52" oninput="setMusicVol(this.value)" style="width:54px;height:3px;accent-color:var(--teal);cursor:pointer;opacity:.7;" title="Music volume">
+  </div>
+</header>
+
+<div class="game-layout">
+  <div class="tank-section" id="tank-view">
+    <div class="light-rays"><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div><div class="ray"></div></div>
+    <canvas id="condensation-canvas"></canvas>
+    <div id="decor-layer"></div>
+    <div id="plants-layer"></div>
+    <div id="fish-layer"></div>
+    <div id="particle-layer"></div>
+    <div class="substrate-div"></div>
+    <div class="tank-glass"></div>
+  </div>
+
+  <div class="right-panel">
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('tank')">TANK</div>
+      <div class="tab" onclick="switchTab('fish')">FISH</div>
+      <div class="tab" onclick="switchTab('plants')">PLANTS</div>
+      <div class="tab" onclick="switchTab('equip')">EQUIPMENT</div>
+      <div class="tab" onclick="switchTab('market')">MARKET</div>
+    </div>
+    <div class="panel-content">
+
+      <!-- TANK TAB -->
+      <div class="tab-pane active" id="pane-tank">
+        <div class="stitle">Bioload</div>
+        <div class="blabel"><span>Tank load</span><span id="bio-txt">12%</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="bio-bar" style="width:12%;background:var(--teal)"></div></div>
+        <div class="blabel" style="margin-top:2px;"><span id="bio-filter-lbl">Filter: Sponge</span><span id="bio-cap-lbl">Cap: 10.0</span></div>
+        <div class="stitle">Inhabitants</div>
+        <div id="inhabitants-list"></div>
+        <div style="margin-top:11px;">
+          <button class="abtn" id="feed-btn" onclick="feedFish()">🍴 Feed — $0.01</button>
+          <div id="feeder-status" style="font-size:.52rem;color:var(--teal);text-align:center;min-height:15px;"></div>
+          <div id="feed-cd" style="font-size:.52rem;color:var(--dim);text-align:center;"></div>
+        </div>
+        <div class="stitle">Parameters</div>
+        <div id="tank-params" style="font-size:.54rem;color:var(--dim);line-height:2.1;"></div>
+      </div>
+
+      <!-- FISH SHOP TAB -->
+      <div class="tab-pane" id="pane-fish">
+        <div class="stitle">Livestock Shop</div>
+        <div id="shop-list"></div>
+      </div>
+
+      <!-- PLANTS TAB -->
+      <div class="tab-pane" id="pane-plants">
+        <div class="stitle">Plants & Decor</div>
+        <div id="flora-list"></div>
+      </div>
+
+      <!-- EQUIPMENT TAB -->
+      <div class="tab-pane" id="pane-equip">
+        <div class="stitle">Equipment & Tank</div>
+        <div id="equip-list"></div>
+      </div>
+
+      <!-- MARKET TAB -->
+      <div class="tab-pane" id="pane-market">
+        <div class="stitle">LFS Bulk Orders</div>
+        <div id="lfs-orders"></div>
+        <div class="stitle">Current Sell Prices</div>
+        <div id="price-index" style="font-size:.52rem;color:var(--dim);line-height:2;"></div>
+        <div class="stitle">Activity Log</div>
+        <div id="event-log"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="fish-tooltip" id="fish-tooltip" style="display:none;"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   50 FISH NAMES
+═══════════════════════════════════════════ */
+const NAMES=['Archie','Biscuit','Clive','Dolly','Ernest','Fern','Gerald','Hazel','Ivan','Juniper','Klaus','Lottie','Monty','Nora','Otis','Pepper','Quincy','Rita','Stanley','Tilda','Udo','Vera','Walter','Xena','Yogi','Zelda','Bruno','Cleo','Dexter','Elspeth','Felix','Greta','Hugo','Iris','Jasper','Kitty','Ludo','Mabel','Nigel','Olive','Percy','Queenie','Rufus','Sybil','Theo','Uma','Vince','Wendy','Xander','Yara'];
+const usedNames=new Set();
+function assignName(){const a=NAMES.filter(n=>!usedNames.has(n));if(!a.length)usedNames.clear();const n=(a.length?a:NAMES)[Math.floor(Math.random()*(a.length||NAMES.length))];usedNames.add(n);return n;}
+
+/* ═══════════════════════════════════════════
+   PIXEL ART ENGINE
+   '.' = transparent, any other char = palette lookup
+═══════════════════════════════════════════ */
+function makeCvs(rows,pal,sc){
+  const W=rows[0].length,H=rows.length;
+  const c=document.createElement('canvas');
+  c.width=W*sc;c.height=H*sc;c.style.imageRendering='pixelated';
+  const x=c.getContext('2d');
+  for(let y=0;y<H;y++)for(let p=0;p<W;p++){const ch=rows[y][p];if(ch==='.')continue;x.fillStyle=pal[ch]||'#f0f';x.fillRect(p*sc,y*sc,sc,sc);}
+  return c;
+}
+
+/* ═══════════════════════════════════════════
+   PIXEL ART DEFINITIONS
+   All fish are carefully shaped with realistic anatomy.
+   Each grid represents (width × height) pixels.
+═══════════════════════════════════════════ */
+
+// ────────────────────────────────────────────────────────────
+// FANCY GUPPY MALE  18 × 9  scale 3
+// Elongated body with large flowing tri-lobe caudal fan
+// ────────────────────────────────────────────────────────────
+const GUPPY_M_PIX=[
+  '..........TTTTTT..',// top caudal lobes
+  '.....PPPPPPTTTTTT.',
+  '....PhhhhhhPTTTTTT',
+  '...PhhhhhhhhPEhTTT',// E = eye
+  '...PhhhhhhhhPttTTT',
+  '....PhhhhhhPTTTTTT',
+  '.....PPPPPPTTTTTT.',
+  '..........TTTTTT..',
+  '..........TTTTTT..',// bottom caudal lobe
+];
+const GUPPY_M_PAL={P:'#7b1fa2',h:'#e040fb',E:'#0d0010',T:'#f48fb1',t:'#ce93d8'};
+
+// ────────────────────────────────────────────────────────────
+// FANCY GUPPY FEMALE  16 × 8  scale 3
+// Rounder belly, short fan tail
+// ────────────────────────────────────────────────────────────
+const GUPPY_F_PIX=[
+  '...GGGGGGGGGG....',
+  '..GbbbbbbbbbbG...',
+  '.GbbbbbbbbbbbbGT.',
+  'GbbbbEbbbbbbbGTT.',
+  'GbbbbbbbbbbbGTT..',
+  '.GbbbbbbbbbbG....',
+  '..GbbbbbbbbG.....',
+  '...GGGGGGGG......',
+];
+const GUPPY_F_PAL={G:'#1b6b5a',b:'#4db6ac',E:'#000d0a',T:'#26a69a'};
+
+// ────────────────────────────────────────────────────────────
+// NEON TETRA  16 × 7  scale 3
+// Torpedo body — dark back, electric cyan mid-stripe, red lower half
+// ────────────────────────────────────────────────────────────
+const NEON_PIX=[
+  '....DDDDDDDDDD..',
+  '...DnnnnnnnnnnD.',
+  '..DnBBBBBBBBnnDe',
+  '..DnBBBBBBBBnnDe',// eye on right
+  '..DnRRRRRRRRnnD.',
+  '...DnnnnnnnnnnD.',
+  '....DDDDDDDDDD..',
+];
+const NEON_PAL={D:'#0a1625',n:'#1a237e',B:'#00e5ff',R:'#c62828',e:'#fffde7'};
+
+// ────────────────────────────────────────────────────────────
+// CARDINAL TETRA  16 × 7  scale 3
+// Like neon but full-body red below the stripe
+// ────────────────────────────────────────────────────────────
+const CARDINAL_PIX=[
+  '....DDDDDDDDDD..',
+  '...DccccccccccD.',
+  '..DcBBBBBBBBccDe',
+  '..DcBBBBBBBBccDe',
+  '..DcRRRRRRRRccD.',
+  '...DccccccccccD.',
+  '....DDDDDDDDDD..',
+];
+const CARDINAL_PAL={D:'#0a1420',c:'#1a237e',B:'#00b0ff',R:'#b71c1c',e:'#fffde7'};
+
+// ────────────────────────────────────────────────────────────
+// CORYDORAS PALEATUS  18 × 9  scale 3
+// Wide squat body, high dorsal fin, armored plate markings, barbels
+// ────────────────────────────────────────────────────────────
+const CORY_PIX=[
+  '....DDDDDDDDDDDD..',// dorsal fin
+  '...DBBBBBBBBBBBD.',
+  '..DBmmmmmmmmmmmBD',
+  '.DBmmGGGmmmmmmBBD',
+  'DBmmmGmmmmmmmmBBe',// e = eye
+  '.DBmmmmmmmmmmBBD.',
+  '..DBBBBBBBBBBBd..',
+  '...wwwwwwwwwww...',// ventral body/belly
+  '....llllllllll...',// barbels hint
+];
+const CORY_PAL={D:'#455a64',B:'#546e7a',m:'#90a4ae',G:'#263238',w:'#37474f',e:'#eceff1',l:'#78909c',d:'#37474f'};
+
+// ────────────────────────────────────────────────────────────
+// PYGMY CORY  14 × 6  scale 3
+// Small torpedo, HORIZONTAL mid-body stripe (the key ID feature!)
+// Cream/tan body with clear black lateral line stripe
+// ────────────────────────────────────────────────────────────
+const PYGMY_PIX=[
+  '....CCCCCCCCCC..',
+  '...CttttttttttC.',
+  '..CtttttttttttCe',
+  '..CKKKKKKKKKKK..',// K = thick black lateral stripe (full horizontal!)
+  '..CtttttttttttC.',
+  '....CCCCCCCC....',
+];
+const PYGMY_PAL={C:'#8d6e63',t:'#efebe9',K:'#1a1200',e:'#fffde7'};
+
+// ────────────────────────────────────────────────────────────
+// PANDA CORY  16 × 8  scale 3
+// White/cream body with black patches: eye mask, dorsal base, caudal base
+// ────────────────────────────────────────────────────────────
+const PANDA_PIX=[
+  '....WWWWWWWWWWW.',// dorsal fin
+  '...WBBBWWWWWWWW.',// B at dorsal base
+  '..WBwwwwwwwwwwWW',
+  '.WBwwBBwwwwwwwWe',// BB = eye mask
+  'Wwwwwwwwwwwwwwwe',
+  '.Wwwwwwwwwwwwww.',
+  '..WWwwwwwwwBBBW.',// BB = caudal peduncle patch
+  '...WWWWWWWWWWw..',
+];
+const PANDA_PAL={W:'#546e7a',w:'#eceff1',B:'#212121',e:'#fffde7'};
+
+// ────────────────────────────────────────────────────────────
+// APISTOGRAMMA CACATUOIDES MALE  18 × 10  scale 3
+// Stocky body, huge flowing dorsal spines, vivid orange-red-teal
+// ────────────────────────────────────────────────────────────
+const APISTO_M_PIX=[
+  '....SSSSSS..........',// dorsal spines
+  '...SSSSSSSf.........',
+  '..ffOOOOOOOf........',
+  '.fOOOOOOOOOOf.......',
+  'fOOOOTTOOOOOOfEe....',// TT = teal iridescence, E = eye
+  'fOOOOOOOOOOOOf......',
+  '.fOOOOOOOOOOf.......',
+  '..fOOOOOOOOf........',
+  '....BBBBBB..........',// ventral/pelvic fins
+  '....bbbbbb..........',
+];
+const APISTO_M_PAL={S:'#ff8f00',f:'#e64a19',O:'#ffb300',T:'#00acc1',B:'#1565c0',b:'#0d47a1',E:'#0d0000',e:'#fff8e1'};
+
+// ────────────────────────────────────────────────────────────
+// APISTOGRAMMA FEMALE  14 × 7  scale 3
+// Smaller, yellow, rounder
+// ────────────────────────────────────────────────────────────
+const APISTO_F_PIX=[
+  '....YYYYYYYY....',
+  '...YYYYYYYYYYy..',
+  '..YYYYYYYYYYYYy.',
+  '.YYYYEyYYYYYYYYe',
+  '..YYYYYYYYYYYYy.',
+  '...YYYYYYYYYYy..',
+  '....YYYYYYYY....',
+];
+const APISTO_F_PAL={Y:'#fdd835',y:'#f9a825',E:'#1a1200',e:'#fff9c4'};
+
+// ────────────────────────────────────────────────────────────
+// DWARF GOURAMI MALE  16 × 10  scale 3
+// Tall deep body, bold red-orange and blue vertical bands
+// ────────────────────────────────────────────────────────────
+const GOURAMI_M_PIX=[
+  '....BBBBBBBB....',
+  '...BrBrBrBrBB...',
+  '..BrBrBrBrBrBB..',
+  '.BrBrBrBrBrBrBBe',
+  'BrBrBrBrBrBrBrBe',
+  'BrBrBrBrBrBrBrB.',
+  '.BrBrBrBrBrBrBB.',
+  '..BrBrBrBrBrBB..',
+  '...BBBBBBBBBBB..',
+  '...bbbbbbbbbbb..',// ventral/anal fin
+];
+const GOURAMI_M_PAL={B:'#1565c0',r:'#e65100',b:'#0d47a1',e:'#000'};
+
+// ────────────────────────────────────────────────────────────
+// DWARF GOURAMI FEMALE  14 × 8  scale 3
+// Silvery, slightly duller
+// ────────────────────────────────────────────────────────────
+const GOURAMI_F_PIX=[
+  '...SSSSSSSSSS...',
+  '..SssssssssssS..',
+  '.SssssssssssssS.',
+  'SsssssssssssssSe',
+  'SsssssssssssssSe',
+  '.SssssssssssssS.',
+  '..SssssssssssS..',
+  '...SSSSSSSSSS...',
+];
+const GOURAMI_F_PAL={S:'#607d8b',s:'#b0bec5',e:'#212121'};
+
+// ────────────────────────────────────────────────────────────
+// ANGELFISH  12 × 16  scale 3
+// Tall triangular body, long trailing ventral fins, vertical stripes
+// ────────────────────────────────────────────────────────────
+const ANGEL_PIX=[
+  '.....SS......',// dorsal tip
+  '....SSSS.....',
+  '...SSSSSS....',
+  '..SSSSSSSS...',
+  '.SSSSSSSSSS..',
+  'SSSSSSSSSSSS.',
+  'SSBBSSSSBBSSe',// BB = vertical black stripes
+  'SSSBSSSSSBSe.',
+  '.SSSSSSSSSS..',
+  '..SSSSSSSS...',
+  '...TTTTTTTT..',// tail
+  '....TTTTTT...',
+  '.....TTTT....',
+  '......TTT....',
+  '.......TT....',
+  '........T....',
+];
+const ANGEL_PAL={S:'#e0e0e0',B:'#212121',T:'#bdbdbd',e:'#000'};
+
+// ────────────────────────────────────────────────────────────
+// DISCUS  16 × 14  scale 3
+// Nearly circular, vivid turquoise body with orange/red wavy lines
+// ────────────────────────────────────────────────────────────
+const DISCUS_PIX=[
+  '......CCCCCC......',
+  '....CTTTTTTTTCC...',
+  '...CTTRRTTRRTTTC..',
+  '..CTTRRRRRRRRTTTCE',
+  '.CTTRRRRRRRRRRTTCE',
+  'CTTRRRRRRRRRRRTTT.',
+  'CTTRRRRRRRRRRRTTT.',
+  'CTTRRRRRRRRRRRTTT.',
+  '.CTTRRRRRRRRRRTTC.',
+  '..CTTRRRRRRRRTTTC.',
+  '...CTTRRTTRRRTTTC.',
+  '....CTTTTTTTTCC...',
+  '......CCCCCC......',
+  '.......BBBB.......',// tail
+];
+const DISCUS_PAL={C:'#00695c',T:'#00acc1',R:'#e65100',B:'#004d40',E:'#fffde7',e:'#000'};
+
+// ────────────────────────────────────────────────────────────
+// CHERRY SHRIMP  14 × 10  scale 2.5
+// Proper shrimp shape: curved segmented abdomen, rostrum, tail fan, walking legs
+// ────────────────────────────────────────────────────────────
+const SHRIMP_PIX=[
+  '..........rr.r.',// rostrum tip
+  '.........rRRrr.',
+  '..lllllrrRRRRr.',// l = legs
+  '.lllllrRRRRRRRr',
+  'llllrRRRRRRRRRr',// body & abdomen
+  '.llrRRRRRRRRRr.',
+  '..rRRRRRRRRRr..',
+  '...rRRRRRRRr...',
+  '....rRRRRrr....',// tail fan segments
+  '.....fffff.....',// f = tail fan
+];
+const SHRIMP_PAL={R:'#c62828',r:'#ef9a9a',l:'#ff8a80',f:'#e53935'};
+
+// ────────────────────────────────────────────────────────────
+// BLUE VELVET SHRIMP  14 × 10  scale 2.5
+// Same shrimp shape, vivid blue palette
+// ────────────────────────────────────────────────────────────
+const BVSHRIMP_PIX=[
+  '..........bb.b.',
+  '.........bBBbb.',
+  '..lllllbbBBBBb.',
+  '.lllllbBBBBBBBb',
+  'llllbBBBBBBBBBb',
+  '.llbBBBBBBBBBb.',
+  '..bBBBBBBBBBb..',
+  '...bBBBBBBBb...',
+  '....bBBBBbb....',
+  '.....fffff.....',
+];
+const BVSHRIMP_PAL={B:'#1565c0',b:'#90caf9',l:'#64b5f6',f:'#1976d2'};
+
+// ────────────────────────────────────────────────────────────
+// PLECO  18 × 9  scale 3
+// Broad flat body, mottled pattern, sucker mouth, big pectoral fins
+// ────────────────────────────────────────────────────────────
+const PLECO_PIX=[
+  '....PPPPPPPPPPPP..',// dorsal fin
+  '...PPPPPPPPPPPPPp.',
+  '..PpmmmmmmmmmmmpPP',
+  '.PpmmGGmmGmmmmmpPP',
+  'PpmmGmmmmmmmmmmPPe',// e = eye
+  '.PpmmmmmmmmmmmpPP.',
+  '..PPPpppppppppPP..',
+  '...wwwwwwwwwww...',// belly
+  '....vvvvvvvvv....',// ventral fins
+];
+const PLECO_PAL={P:'#4e342e',p:'#6d4c41',m:'#795548',G:'#1a0f07',w:'#3e2723',v:'#4e342e',e:'#000'};
+
+// ────────────────────────────────────────────────────────────
+// OTOCINCLUS  14 × 6  scale 2.5
+// Tiny, tan body with dark lateral line stripe
+// ────────────────────────────────────────────────────────────
+const OTO_PIX=[
+  '....TTTTTTTTT...',
+  '...TtttttttttT..',
+  '..TtttttttttTTe.',
+  '..TKKKKKKKKKT...',// K = dark lateral stripe
+  '...TttttttttT...',
+  '....TTTTTTTTT...',
+];
+const OTO_PAL={T:'#795548',t:'#d7ccc8',K:'#3e2723',e:'#fff'};
+
+// ────────────────────────────────────────────────────────────
+// KUHLI LOACH  22 × 5  scale 3
+// Long snake-like, yellow/orange body with regular dark bands
+// ────────────────────────────────────────────────────────────
+const KUHLI_PIX=[
+  '..YkYkYkYkYkYkYkYkYY',
+  '.YkYkYkYkYkYkYkYkYYY',
+  'YYkYkYkYkYkYkYkYkYYe',
+  '.YkYkYkYkYkYkYkYkYYY',
+  '..YkYkYkYkYkYkYkYkYY',
+];
+const KUHLI_PAL={Y:'#ff8f00',k:'#3e2723',e:'#000'};
+
+// ────────────────────────────────────────────────────────────
+// HILLSTREAM LOACH  16 × 8  scale 3
+// Flat stingray-like body, mottled leopard pattern, clings to surfaces
+// ────────────────────────────────────────────────────────────
+const HILLSTREAM_PIX=[
+  '.....HHHHHHHH....',
+  '...HHhHhHhHhHHH..',
+  '..HHhHhHhHhHhHHH.',
+  '.HHhHhHhHhHhHhHHe',
+  'HHhHhHhHhHhHhHhHe',
+  '.HHhHhHhHhHhHhHH.',
+  '..HHhHhHhHhHhHHH.',
+  '...HHhHhHhHhHHH..',
+];
+const HILLSTREAM_PAL={H:'#5d4037',h:'#d7ccc8',e:'#212121'};
+
+// ────────────────────────────────────────────────────────────
+// ENDLER'S LIVEBEARER MALE  14 × 7  scale 3
+// Small and vivid — green body with orange and black patches
+// ────────────────────────────────────────────────────────────
+const ENDLER_M_PIX=[
+  '....GGGGGGGGG...',
+  '...GgggggggggG..',
+  '..GggOOGGggggGT.',
+  '.GggOOGGgggggGTT',// O = orange patches, G = dark green
+  '..GggggggggggGT.',
+  '...GgggggggggG..',
+  '....GGGGGGGGG...',
+];
+const ENDLER_M_PAL={G:'#2e7d32',g:'#66bb6a',O:'#ff8f00',T:'#a5d6a7'};
+
+// ────────────────────────────────────────────────────────────
+// ENDLER'S FEMALE  12 × 6  scale 3
+// Plainer olive-green
+// ────────────────────────────────────────────────────────────
+const ENDLER_F_PIX=[
+  '...GGGGGGGG...',
+  '..GggggggggG..',
+  '.GggggggggggGe',
+  'GggggggggggggE',
+  '.GggggggggggG.',
+  '...GGGGGGGG...',
+];
+const ENDLER_F_PAL={G:'#388e3c',g:'#a5d6a7',e:'#1b5e20',E:'#fff'};
+
+// ────────────────────────────────────────────────────────────
+// SCARLET BADIS MALE  12 × 8  scale 2.5
+// Tiny jewel — deep red body, vivid blue iridescent flank bands
+// ────────────────────────────────────────────────────────────
+const BADIS_M_PIX=[
+  '...RRRRRRRR...',
+  '..RooooooooR..',
+  '.RoBBBBBBBoRR.',
+  'RoBBBBBBBBoRRe',
+  'RoBBBBBBBBoRRe',
+  '.RoBBBBBBBoR..',
+  '..RooooooooR..',
+  '...RRRRRRRR...',
+];
+const BADIS_M_PAL={R:'#b71c1c',o:'#e53935',B:'#29b6f6',e:'#000'};
+
+// ────────────────────────────────────────────────────────────
+// SCARLET BADIS FEMALE  10 × 6  scale 2.5
+// Drab olive-brown, no blue
+// ────────────────────────────────────────────────────────────
+const BADIS_F_PIX=[
+  '..SSSSSSSS..',
+  '.SssssssssSS',
+  'SsssssssssSSe',
+  'SsssssssssS..',
+  '.SssssssssS..',
+  '..SSSSSSSS...',
+];
+const BADIS_F_PAL={S:'#8d6e63',s:'#bcaaa4',e:'#4e342e'};
+
+// ────────────────────────────────────────────────────────────
+// SILVER AROWANA  28 × 8  scale 4
+// Long sleek prehistoric fish — silver body, giant pectoral fins,
+// prominent lower jaw barbels, large scales, flowing tail
+// ────────────────────────────────────────────────────────────
+const AROWANA_PIX=[
+  '...SSSSSSSSSSSSSSSSSSSSSSSS...',
+  '..SaaaaaaaaaaaaaaaaaaaaaaaSS..',
+  '.SaaaaaaaaaaaaaaaaaaaaaaaaaS.T',
+  'SaaaaEaaaaaaaaaaaaaaaaaaaaaST.',
+  'SaaaaaaaaaaaaaaaaaaaaaaaaaaST.',
+  '.SaaaaaaaaaaaaaaaaaaaaaaaaaS.T',
+  '..SaaaaaaaaaaaaaaaaaaaaaaaSS..',
+  '...SSSSSSSSSSSSSSSSSSSSSSSSbb.',
+];
+const AROWANA_PAL={S:'#78909c',a:'#e0e0e0',E:'#1a237e',T:'#b0bec5',b:'#546e7a'};
+
+/* ═══════════════════════════════════════════
+   FISH ART MAP — species key → art config
+═══════════════════════════════════════════ */
+const FISH_ART={
+  guppy:       {mP:GUPPY_M_PIX,  mC:GUPPY_M_PAL,  fP:GUPPY_F_PIX,  fC:GUPPY_F_PAL,  sc:3},
+  guppy_plat:  {mP:GUPPY_M_PIX,  mC:{...GUPPY_M_PAL,P:'#78909c',h:'#eceff1',T:'#cfd8dc',t:'#b0bec5'},fP:GUPPY_F_PIX,fC:{...GUPPY_F_PAL,G:'#546e7a',b:'#b2dfdb'},sc:3},
+  neontetra:   {mP:NEON_PIX,    mC:NEON_PAL,    fP:NEON_PIX,    fC:NEON_PAL,    sc:3},
+  cardinaltetra:{mP:CARDINAL_PIX,mC:CARDINAL_PAL,fP:CARDINAL_PIX,fC:CARDINAL_PAL,sc:3},
+  pygmycory:   {mP:PYGMY_PIX,   mC:PYGMY_PAL,   fP:PYGMY_PIX,   fC:PYGMY_PAL,   sc:3},
+  pandacory:   {mP:PANDA_PIX,   mC:PANDA_PAL,   fP:PANDA_PIX,   fC:PANDA_PAL,   sc:3},
+  apisto:      {mP:APISTO_M_PIX,mC:APISTO_M_PAL,fP:APISTO_F_PIX,fC:APISTO_F_PAL,sc:3},
+  dwarfgourami:{mP:GOURAMI_M_PIX,mC:GOURAMI_M_PAL,fP:GOURAMI_F_PIX,fC:GOURAMI_F_PAL,sc:3},
+  angelfish:   {mP:ANGEL_PIX,   mC:ANGEL_PAL,   fP:ANGEL_PIX,   fC:ANGEL_PAL,   sc:3},
+  discus:      {mP:DISCUS_PIX,  mC:DISCUS_PAL,  fP:DISCUS_PIX,  fC:DISCUS_PAL,  sc:3},
+  neocaridina: {mP:SHRIMP_PIX,  mC:SHRIMP_PAL,  fP:SHRIMP_PIX,  fC:SHRIMP_PAL,  sc:2.5},
+  bvshrimp:    {mP:BVSHRIMP_PIX,mC:BVSHRIMP_PAL,fP:BVSHRIMP_PIX,fC:BVSHRIMP_PAL,sc:2.5},
+  pleco:       {mP:PLECO_PIX,   mC:PLECO_PAL,   fP:PLECO_PIX,   fC:PLECO_PAL,   sc:3},
+  otocinclus:  {mP:OTO_PIX,     mC:OTO_PAL,     fP:OTO_PIX,     fC:OTO_PAL,     sc:2.5},
+  kuhliloach:  {mP:KUHLI_PIX,   mC:KUHLI_PAL,   fP:KUHLI_PIX,   fC:KUHLI_PAL,   sc:3},
+  hillstream:  {mP:HILLSTREAM_PIX,mC:HILLSTREAM_PAL,fP:HILLSTREAM_PIX,fC:HILLSTREAM_PAL,sc:3},
+  endlers:     {mP:ENDLER_M_PIX,mC:ENDLER_M_PAL,fP:ENDLER_F_PIX,fC:ENDLER_F_PAL,sc:3},
+  scarletbadis:{mP:BADIS_M_PIX, mC:BADIS_M_PAL, fP:BADIS_F_PIX, fC:BADIS_F_PAL, sc:2.5},
+  arowana:     {mP:AROWANA_PIX, mC:AROWANA_PAL, fP:AROWANA_PIX, fC:AROWANA_PAL, sc:4},
+};
+
+function getFishCvs(species,gender,adult){
+  const a=FISH_ART[species]||FISH_ART.guppy;
+  const pix=(gender==='F')?a.fP:a.mP;
+  const pal=(gender==='F')?a.fC:a.mC;
+  const sc=adult?a.sc:a.sc*0.52;
+  return makeCvs(pix,pal,Math.round(sc*10)/10);
+}
+
+/* ═══════════════════════════════════════════
+   SPECIES CATALOG
+   breedDays: how many days between spawns (0 = doesn't breed in captivity)
+   breedChance: human-readable % per day shown in shop
+═══════════════════════════════════════════ */
+const SPECIES={
+  guppy:{name:'Fancy Guppy',sci:'Poecilia reticulata',cost:3,sell:.3,bio:1,bd:28,bmin:4,bmax:12,pair:false,minG:1,minC:6,shopHidden:false,isRare:false,desc:'Prolific livebearers. Males brilliant; females olive.',personality:'loves showing off its colours to anyone who will watch',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','peaceful'],stressMin:2},
+  guppy_plat:{name:'Platinum Guppy',sci:'Poecilia reticulata var.',cost:0,sell:5,bio:1,bd:28,bmin:3,bmax:8,pair:false,minG:1,minC:6,shopHidden:true,isRare:true,desc:'RARE metallic morph. Cannot be bought — born naturally only.',personality:'shimmers as if it knows it\'s special',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','trare'],stressMin:2},
+  endlers:{name:"Endler's Livebearer",sci:'Poecilia wingei',cost:4,sell:.35,bio:.8,bd:22,bmin:4,bmax:10,pair:false,minG:1,minC:4,shopHidden:false,isRare:false,desc:'Smaller, brighter cousin of the guppy. Very active breeders.',personality:'constantly zips around showing off its orange flash',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','peaceful'],stressMin:2},
+  neontetra:{name:'Neon Tetra',sci:'Paracheirodon innesi',cost:2.5,sell:.3,bio:.8,bd:0,bmin:0,bmax:0,pair:false,minG:6,minC:6,shopHidden:false,isRare:false,desc:"Classic electric blue stripe. Buy 6+ or they'll stress and pale.",personality:'feels safest swimming tight in the shoal',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','peaceful','tshoal'],stressMin:6},
+  cardinaltetra:{name:'Cardinal Tetra',sci:'Paracheirodon axelrodi',cost:4,sell:.35,bio:.8,bd:0,bmin:0,bmax:0,pair:false,minG:6,minC:6,shopHidden:false,isRare:false,desc:'Like the neon but red runs the whole body. Stunning shoal fish.',personality:'glows like a neon sign against dark plants',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','peaceful','tshoal'],stressMin:6},
+  pygmycory:{name:'Pygmy Corydoras',sci:'Corydoras pygmaeus',cost:4,sell:.35,bio:.4,bd:40,bmin:4,bmax:10,pair:false,minG:6,minC:6,shopHidden:false,isRare:false,desc:'Unique! Swims mid-water in shoals unlike other cories. Keep 6+.',personality:'hovers mid-water in a tight group, darting to the bottom to forage',isBot:false,isMid:true,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','tshoal'],stressMin:6},
+  pandacory:{name:'Panda Corydoras',sci:'Corydoras panda',cost:6,sell:.4,bio:.9,bd:50,bmin:3,bmax:8,pair:false,minG:6,minC:6,shopHidden:false,isRare:false,desc:'Striking white body with black panda patches. Keep 6+ like all cories.',personality:'waddles along the substrate wearing its panda mask with dignity',isBot:true,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','tbottom','tshoal'],stressMin:6},
+  otocinclus:{name:'Otocinclus',sci:'Otocinclus affinis',cost:4,sell:.3,bio:.5,bd:0,bmin:0,bmax:0,pair:false,minG:4,minC:4,shopHidden:false,isRare:false,desc:'Tiny algae eater. Social — keep 4+.',personality:'grazes busily on every flat surface in the tank',isBot:true,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','tbottom','tshoal'],stressMin:4},
+  kuhliloach:{name:'Kuhli Loach',sci:'Pangio kuhlii',cost:5,sell:.35,bio:.8,bd:0,bmin:0,bmax:0,pair:false,minG:3,minC:3,shopHidden:false,isRare:false,desc:'Snake-like nocturnal loach. Loves hiding in decor.',personality:'wriggles out at feeding time, then vanishes into the substrate',isBot:true,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','tbottom'],stressMin:3},
+  hillstream:{name:'Hillstream Loach',sci:'Sewellia lineolata',cost:12,sell:.4,bio:.7,bd:55,bmin:6,bmax:18,pair:true,minG:2,minC:2,shopHidden:false,isRare:false,desc:'Flat-bodied loach that clings to glass. Pairs spawn eggs on flat rock surfaces.',personality:'clings motionless to the glass, secretly judging everyone',isBot:true,isShr:false,reqCave:false,reqPTube:false,tags:['tbl','tbottom','tpair'],stressMin:2},
+  apisto:{name:'Apistogramma',sci:'Apistogramma cacatuoides',cost:18,sell:.45,bio:2.5,bd:40,bmin:10,bmax:28,pair:true,minG:2,minC:2,shopHidden:false,isRare:false,desc:'Stunning dwarf cichlid. PAIRS ONLY. Cave required to spawn.',personality:'patrols territory with fins fanned, eyes watching everything',isBot:false,isShr:false,reqCave:true,reqPTube:false,tags:['tbm','tpair','tcave'],stressMin:2},
+  dwarfgourami:{name:'Dwarf Gourami',sci:'Trichogaster lalius',cost:8,sell:.4,bio:2,bd:30,bmin:50,bmax:150,pair:true,minG:2,minC:2,shopHidden:false,isRare:false,desc:'Gorgeous labyrinth fish. Pairs. Males build bubble nests.',personality:'gulps air at the surface and admires its own reflection',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbm','tpair'],stressMin:2,maxMale:1},
+  scarletbadis:{name:'Scarlet Badis',sci:'Dario dario',cost:8,sell:.45,bio:1,bd:35,bmin:10,bmax:30,pair:true,minG:2,minC:2,shopHidden:false,isRare:false,desc:'Jewel-like micro predator. One of the smallest fish. Males vivid red.',personality:'hunts tiny prey with the intensity of a fish ten times larger',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbm','tpair'],stressMin:2},
+  angelfish:{name:'Angelfish',sci:'Pterophyllum scalare',cost:12,sell:.4,bio:4,bd:45,bmin:50,bmax:120,pair:false,minG:1,minC:2,shopHidden:false,isRare:false,desc:'Majestic tall cichlid. Needs 30+ gallon tank.',personality:'glides through the water column like a living sail',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbm'],stressMin:2,minTank:30},
+  discus:{name:'Discus',sci:'Symphysodon aequifasciatus',cost:55,sell:.5,bio:6,bd:55,bmin:60,bmax:200,pair:true,minG:2,minC:2,shopHidden:false,isRare:false,desc:'King of freshwater. Needs 55+ gal and pristine water.',personality:'radiates impossible colour and demands the finest conditions',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbh'],stressMin:2,minTank:55},
+  neocaridina:{name:'Cherry Shrimp',sci:'Neocaridina davidi',cost:4,sell:.4,bio:.1,bd:22,bmin:10,bmax:30,pair:false,minG:10,minC:5,shopHidden:false,isRare:false,desc:'Red cherry shrimp. Bioload is negligible. Climbs plants!',personality:'grazes on biofilm with its tiny claws, always busy',isBot:false,isShr:true,reqCave:false,reqPTube:false,tags:['tbl','peaceful','tshoal'],stressMin:5},
+  bvshrimp:{name:'Blue Velvet Shrimp',sci:'Neocaridina davidi var.',cost:0,sell:5,bio:.1,bd:22,bmin:8,bmax:20,pair:false,minG:5,minC:5,shopHidden:true,isRare:true,desc:'RARE sapphire blue morph. Cannot be bought — born naturally only.',personality:'a deep indigo mystery that science still struggles to explain',isBot:false,isShr:true,reqCave:false,reqPTube:false,tags:['tbl','trare'],stressMin:5},
+  pleco:{name:'Bristlenose Pleco',sci:'Ancistrus cirrhosus',cost:15,sell:.5,bio:3,bd:35,bmin:30,bmax:80,pair:true,minG:2,minC:2,shopHidden:false,isRare:false,desc:'Hardy algae-eating suckermouth. Easy to breed! Male guards eggs in his cave. Needs pleco tube.',personality:'suctions to every surface, then pretends it has been there all along',isBot:true,isShr:false,reqCave:false,reqPTube:true,tags:['tbm','tbottom','tpair'],stressMin:1},
+  arowana:{name:'Silver Arowana',sci:'Osteoglossum bicirrhosum',cost:5000,sell:.6,bio:20,bd:0,bmin:0,bmax:0,pair:false,minG:1,minC:1,shopHidden:false,isRare:false,desc:'Ancient apex predator. $5000 and a 5000-gal pond required. Slowly eats your other fish.',personality:'glides like a living spear, eyeing every tank-mate as a potential snack',isBot:false,isShr:false,reqCave:false,reqPTube:false,tags:['tbh'],stressMin:1,minTank:5000,isPredator:true},
+};
+
+/* ═══════════════════════════════════════════
+   FLORA & DECOR
+═══════════════════════════════════════════ */
+const FLORA={
+  javafern:   {name:'Java Fern',sci:'Microsorum pteropus',cost:4,bio:.03,desc:'Hardy low-light fern. Attach to driftwood.',col:'#2d8a4e',type:'fern'},
+  anubias:    {name:'Anubias',sci:'Anubias barteri',cost:6,bio:.04,desc:'Bulletproof broad-leaf, very slow grower.',col:'#1b5e20',type:'broad'},
+  vallisneria:{name:'Vallisneria',sci:'Vallisneria spiralis',cost:3,bio:.05,desc:'Fast grass plant, great nitrate absorber.',col:'#33691e',type:'grass'},
+  hornwort:   {name:'Hornwort',sci:'Ceratophyllum demersum',cost:2,bio:.07,desc:'Fast floating stem plant, top nitrate remover.',col:'#558b2f',type:'stem'},
+  amazon_sword:{name:'Amazon Sword',sci:'Echinodorus sp.',cost:7,bio:.06,desc:'Bold centrepiece plant. Needs aquasoil.',col:'#2e7d32',type:'broad',needsSoil:true},
+  buce:       {name:'Bucephalandra',sci:'Bucephalandra sp.',cost:15,bio:.05,desc:'Rare iridescent jewel plant.',col:'#1a237e',type:'fern'},
+  moss_ball:  {name:'Marimo Moss Ball',sci:'Aegagropila linnaei',cost:5,bio:.02,desc:'Shrimp love to perch on these.',col:'#388e3c',type:'ball'},
+  spawn_mop:  {name:'Spawning Mop',sci:'Acrylic wool mop',cost:8,bio:0,desc:'+40% fry per spawn event.',col:'#8d6e63',type:'mop',isDecor:true,isSpawnMop:true},
+  chola_wood: {name:'Cholla Wood',sci:'Cylindropuntia cactus skeleton',cost:12,bio:.01,desc:'Reduces fry grow time by 25%. Shrimp and loaches love to hide inside. Multiple welcome.',col:'#795548',type:'wood',isDecor:true,isCholaDrift:true},
+  cave:       {name:'Breeding Cave',sci:'Terracotta cave',cost:10,bio:0,desc:'Required for Apistogramma to spawn.',col:'#6d4c41',type:'cave',isDecor:true,isCave:true},
+  pleco_tube: {name:'Pleco Cave',sci:'Terracotta tube',cost:8,bio:0,desc:'Required for Bristlenose Pleco to spawn.',col:'#5d4037',type:'plecotube',isDecor:true,isPlecoTube:true},
+  spawn_mop:  {name:'Spawning Mop',sci:'Acrylic wool mop',cost:8,bio:0,desc:'+40% fry per spawn event.',col:'#8d6e63',type:'mop',isDecor:true,isSpawnMop:true},
+};
+
+/* ═══════════════════════════════════════════
+   UPGRADES
+═══════════════════════════════════════════ */
+const UPGRADES=[
+  {id:'tank20',  name:'20-Gallon Tank',       cost:40,   desc:'Upgrade to 20 gallons.',                        group:'tank',  val:20,   owned:false},
+  {id:'tank40',  name:'40-Gallon Breeder',    cost:90,   desc:'Upgrade to 40 gallons.',                        group:'tank',  val:40,   owned:false,req:'tank20'},
+  {id:'tank55',  name:'55-Gallon Tank',       cost:150,  desc:'Unlocks discus and large fish.',                group:'tank',  val:55,   owned:false,req:'tank40'},
+  {id:'tank75',  name:'75-Gallon Show Tank',  cost:230,  desc:'Your flagship display.',                        group:'tank',  val:75,   owned:false,req:'tank55'},
+  {id:'pond5000',name:'5000-Gallon Pond',     cost:5000, desc:'Massive outdoor pond. Required for Silver Arowana.',group:'tank',val:5000, owned:false,req:'tank75'},
+  {id:'hon',     name:'Hang-On-Back Filter',  cost:25,  desc:'+90% filter capacity.',              group:'filter',filt:'hang-on',owned:false},
+  {id:'canister',name:'Canister Filter',      cost:70,  desc:'+220% capacity. Needed for 40+ gal.',group:'filter',filt:'canister',owned:false,req:'hon'},
+  {id:'light-m', name:'Medium LED Fixture',   cost:30,  desc:'Grows most plants.',                 group:'light', owned:false},
+  {id:'light-h', name:'High-PAR LED',         cost:65,  desc:'Grows all plants. Boosts growth.',   group:'light', owned:false,req:'light-m'},
+  {id:'aquasoil',name:'Aquasoil Substrate',   cost:35,  desc:'Unlocks root-feeding plants.',       group:'soil',  owned:false},
+  {id:'co2',     name:'CO₂ Injection',        cost:85,  desc:'Turbocharges plant growth.',         group:'co2',   owned:false,req:'light-m'},
+  {id:'autofeeder',name:'Auto Feeder',        cost:45,  desc:'Feeds daily at $0.01/day. Never miss a feeding.',group:'feeder',owned:false},
+  {id:'heater',  name:'Heater (installed)',   cost:0,   desc:'76°F stable for tropical fish.',     group:'heater',owned:true},
+];
+
+/* ═══════════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════════ */
+const G={
+  money:85,day:1,tankGallons:10,
+  feedCountdown:1,hasAutoFeeder:false,
+  filter:'sponge',substrate:'gravel',hasCO2:false,
+  hasCave:false,hasPlecoTube:false,hasSpawnMop:false,hasCholaDrift:false,
+  fish:[
+    {id:1,species:'guppy',gender:'M',age:30,adult:true,health:100,name:assignName()},
+    {id:2,species:'guppy',gender:'F',age:30,adult:true,health:100,name:assignName()},
+  ],
+  plants:[],nextId:3,events:[],lfsOrders:[],
+  tickInterval:null,tickSpeed:8000,isFast:false,
+};
+
+/* ═══════════════════════════════════════════
+   SPEED TOGGLE (permanent 10×)
+═══════════════════════════════════════════ */
+function setSpeed(v){
+  const mult=parseInt(v)||1;
+  clearInterval(G.tickInterval);
+  G.tickSpeed=Math.round(8000/mult);
+  G.tickInterval=setInterval(gameTick,G.tickSpeed);
+  const lbl=document.getElementById('speed-lbl');
+  const wrap=document.getElementById('speed-wrap');
+  lbl.textContent=(mult===1?'▶':mult>=20?'⚡':mult>=5?'⏩':'▶▶')+' '+mult+'×';
+  lbl.style.color=mult===1?'var(--teal)':mult>=20?'var(--coral)':mult>=5?'var(--gold)':'var(--teal)';
+}
+
+/* ═══════════════════════════════════════════
+   FISH ENTITIES & ANIMATION
+═══════════════════════════════════════════ */
+const FE={};
+function getTank(){const tv=document.getElementById('tank-view');return{w:tv.clientWidth||800,h:tv.clientHeight||500};}
+
+function createFishDOM(fish){
+  if(FE[fish.id])return;
+  const sp=SPECIES[fish.species];
+  const cvs=getFishCvs(fish.species,fish.gender,fish.adult);
+  cvs.style.position='absolute';cvs.style.imageRendering='pixelated';cvs.style.cursor='pointer';
+  cvs.addEventListener('click',e=>showTooltip(fish.id,e));
+  const{w,h}=getTank(),subY=h-110;
+  let x,y;
+  if(sp.isBot){x=20+Math.random()*(w-80);y=subY;}
+  else if(sp.isShr){x=20+Math.random()*(w-60);y=h-170+Math.random()*50;}
+  else if(sp.isMid){x=40+Math.random()*(w-100);y=h*.35+Math.random()*(h*.25);}
+  else{x=40+Math.random()*(w-110);y=50+Math.random()*(h-210);}
+  document.getElementById('fish-layer').appendChild(cvs);
+  FE[fish.id]={cvs,x,y,vx:(Math.random()-.5)*1.3,vy:(Math.random()-.5)*.55,facing:1,timer:Math.floor(Math.random()*160),species:fish.species,isBot:sp.isBot,isShr:sp.isShr,isMid:!!sp.isMid,cTimer:0,fid:fish.id};
+  posF(fish.id);
+}
+function posF(id){const fe=FE[id];if(!fe)return;fe.cvs.style.left=Math.round(fe.x)+'px';fe.cvs.style.top=Math.round(fe.y)+'px';}
+function rmFish(id){const fe=FE[id];if(fe){fe.cvs.remove();delete FE[id];}}
+
+let animGo=false;
+function animateFish(){
+  if(!animGo)return;
+  const{w,h}=getTank(),sub=h-112,midMin=h*.24,midMax=h*.64;
+  for(const[id,fe]of Object.entries(FE)){
+    fe.timer++;
+    if(fe.isShr){
+      fe.cTimer++;
+      if(fe.cTimer>180+Math.random()*260){
+        fe.cTimer=0;
+        if(G.plants.length>0&&Math.random()>.35){const p=G.plants[Math.floor(Math.random()*G.plants.length)];fe.vx=(p.x-fe.x)*.024;fe.vy=((h-175-Math.random()*65)-fe.y)*.024;}
+        else{fe.vx=(Math.random()-.5)*.9;fe.vy=(sub-22-fe.y)*.04;}
+      }
+      fe.x+=fe.vx;fe.y+=fe.vy;fe.vx*=.95;fe.vy*=.95;
+      fe.y=Math.min(sub-4,Math.max(45,fe.y));
+    }else if(fe.isBot){
+      if(fe.timer>88+Math.random()*125){fe.vx=(Math.random()-.5)*.8;fe.vy=(sub-fe.y)*.07;fe.timer=0;}
+      fe.x+=fe.vx;fe.y+=fe.vy;fe.vx*=.93;fe.vy*=.93;
+      fe.y=Math.min(sub,Math.max(sub-22,fe.y));
+    }else if(fe.isMid){
+      if(fe.timer>115+Math.random()*145){
+        if(Math.random()<.11){fe.vy=(sub-fe.y)*.08;}
+        else{fe.vx=(Math.random()-.5)*1.4;fe.vy=((midMin+midMax)/2-fe.y)*.04;}
+        fe.timer=0;
+      }
+      fe.x+=fe.vx;fe.y+=fe.vy;fe.vx*=.97;fe.vy*=.97;
+      if(fe.y>sub-8)fe.vy=-Math.abs(fe.vy)*1.2;
+      fe.y=Math.max(midMin*.55,fe.y);
+    }else{
+      if(fe.timer>108+Math.random()*165){fe.vx=(Math.random()-.5)*1.5;fe.vy=(Math.random()-.5)*.64;fe.timer=0;}
+      fe.x+=fe.vx;fe.y+=fe.vy;
+      if(fe.x<8){fe.x=8;fe.vx=Math.abs(fe.vx)*.8;}
+      if(fe.x>w-68){fe.x=w-68;fe.vx=-Math.abs(fe.vx)*.8;}
+      if(fe.y<16){fe.y=16;fe.vy=Math.abs(fe.vy)*.6;}
+      if(fe.y>sub-16){fe.y=sub-16;fe.vy=-Math.abs(fe.vy)*.6;}
+    }
+    if(fe.x<4){fe.x=4;fe.vx=Math.abs(fe.vx);}
+    if(fe.x>w-32){fe.x=w-32;fe.vx=-Math.abs(fe.vx);}
+    const nf=fe.vx>.05?1:fe.vx<-.05?-1:fe.facing;
+    if(nf!==fe.facing){fe.facing=nf;fe.cvs.style.transform=nf<0?'scaleX(-1)':'scaleX(1)';}
+    posF(Number(id));
+  }
+  requestAnimationFrame(animateFish);
+}
+
+/* ═══════════════════════════════════════════
+   FISH TOOLTIP (click to inspect)
+═══════════════════════════════════════════ */
+function showTooltip(fid,e){
+  const fish=G.fish.find(f=>f.id===fid);if(!fish)return;
+  const sp=SPECIES[fish.species];
+  const gw=fish.gender==='M'?'male':'female';
+  const sw=fish.adult?'adult':'juvenile';
+  const tt=document.getElementById('fish-tooltip');
+  const stressWarn=()=>{
+    const count=G.fish.filter(f=>f.species===fish.species).length;
+    const needMin=sp.stressMin||1;
+    return count<needMin?`<br><span style="color:var(--coral);font-size:.5rem">⚠ Needs ${needMin}+ to avoid stress</span>`:'';
+  };
+  tt.innerHTML=`<strong>${fish.name}</strong>A ${sw} ${gw} ${sp.name}.<br>${fish.name} ${sp.personality}.${stressWarn()}<br><span style="color:var(--dim)">Health: ${fish.health}% · Age: day ${fish.age}</span>`;
+  tt.style.display='block';
+  tt.style.left=Math.min(e.clientX+12,window.innerWidth-205)+'px';
+  tt.style.top=Math.max(e.clientY-64,8)+'px';
+  setTimeout(()=>tt.style.display='none',3800);
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#fish-layer'))document.getElementById('fish-tooltip').style.display='none';});
+
+/* ═══════════════════════════════════════════
+   SPAWN PARTICLES
+═══════════════════════════════════════════ */
+function spawnParts(x,y,n=8,col='#7fffd4'){
+  const layer=document.getElementById('particle-layer');
+  for(let i=0;i<n;i++){
+    const s=document.createElement('div');s.className='spark';
+    s.style.cssText=`left:${x}px;top:${y}px;background:${col};--dx:${(Math.random()-.5)*55}px;--dy:${(Math.random()-.5)*55}px;`;
+    layer.appendChild(s);setTimeout(()=>s.remove(),750);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   BUBBLES
+═══════════════════════════════════════════ */
+function spawnBubble(){
+  const tv=document.getElementById('tank-view');
+  const b=document.createElement('div');b.className='bubble';
+  const sz=1.5+Math.random()*4;
+  b.style.cssText=`width:${sz}px;height:${sz}px;left:${8+Math.random()*(tv.clientWidth-16)}px;bottom:52px;animation-duration:${4+Math.random()*7}s;`;
+  tv.appendChild(b);setTimeout(()=>b.remove(),12000);
+}
+
+/* ═══════════════════════════════════════════
+   CONDENSATION
+═══════════════════════════════════════════ */
+let condDrops=[];
+function initCondensation(){
+  const cvs=document.getElementById('condensation-canvas');
+  const tv=document.getElementById('tank-view');
+  cvs.width=tv.clientWidth;cvs.height=tv.clientHeight;
+  condDrops=Array.from({length:26},()=>({x:Math.random()*cvs.width,y:-Math.random()*cvs.height,size:.9+Math.random()*2.2,speed:.07+Math.random()*.2,op:.06+Math.random()*.16}));
+  drawCond();
+}
+function drawCond(){
+  const cvs=document.getElementById('condensation-canvas');if(!cvs)return;
+  const ctx=cvs.getContext('2d');ctx.clearRect(0,0,cvs.width,cvs.height);
+  condDrops.forEach(d=>{
+    d.y+=d.speed;if(d.y>cvs.height)d.y=-4;
+    ctx.beginPath();ctx.arc(d.x,d.y,d.size,0,Math.PI*2);ctx.fillStyle=`rgba(175,215,255,${d.op})`;ctx.fill();
+    if(Math.random()<.0018){ctx.beginPath();ctx.moveTo(d.x,d.y+d.size);ctx.lineTo(d.x+Math.random()*.4,d.y+d.size+Math.random()*9);ctx.strokeStyle=`rgba(175,215,255,${d.op*.5})`;ctx.lineWidth=d.size*.42;ctx.stroke();}
+  });
+  requestAnimationFrame(drawCond);
+}
+
+/* ═══════════════════════════════════════════
+   PLANT / DECOR RENDERING
+═══════════════════════════════════════════ */
+function renderPlants(){
+  const pl=document.getElementById('plants-layer');
+  const dl=document.getElementById('decor-layer');
+  pl.innerHTML='';dl.innerHTML='';
+  const{w}=getTank();
+  G.plants.forEach(p=>{
+    const pd=FLORA[p.type];if(!pd)return;
+    if(!p.x)p.x=28+Math.random()*(w-75);
+    if(pd.isDecor){
+      const d=document.createElement('div');
+      d.style.cssText=`position:absolute;bottom:0;left:${p.x}px;`;
+      d.innerHTML=decorSVG(pd);dl.appendChild(d);
+    }else{
+      const d=document.createElement('div');
+      const t=(Math.random()>.5?1:-1)*(1+Math.random()*4);
+      const dur=(3+Math.random()*4).toFixed(1);
+      d.style.cssText=`position:absolute;bottom:0;left:${p.x}px;transform-origin:bottom center;animation:sway ${dur}s ease-in-out infinite;--t:${t}deg;`;
+      d.innerHTML=plantSVG(pd);pl.appendChild(d);
+    }
+  });
+}
+function plantSVG(pd){
+  const c=pd.col,h=48+Math.random()*64;
+  if(pd.type==='grass'){let b='';for(let i=0;i<5;i++){const bx=i*7-14,bh=h*(0.64+Math.random()*.36);b+=`<path d="M${bx},0 Q${bx-5},${-bh*.38} ${bx-3},${-bh}" stroke="${c}" stroke-width="2" fill="none" opacity=".88"/>`;}return`<svg width="48" height="${h+5}" viewBox="-24 ${-h-2} 48 ${h+5}">${b}</svg>`;}
+  if(pd.type==='fern'||pd.type==='broad'){let l='';for(let i=0;i<5;i++){const a=-148+i*38,r=a*Math.PI/180,len=20+Math.random()*15,ex=Math.cos(r)*len,ey=Math.sin(r)*len-8;l+=`<path d="M0,-4 Q${ex*.5},${ey*.5-7} ${ex},${ey}" stroke="${c}" stroke-width="2.4" fill="none" opacity=".85"/><ellipse cx="${ex}" cy="${ey}" rx="6" ry="3.2" fill="${c}" opacity=".72" transform="rotate(${a},${ex},${ey})"/>`;}return`<svg width="72" height="${h}" viewBox="-36 ${-h+10} 72 ${h}">${l}</svg>`;}
+  if(pd.type==='stem'){let n='';for(let i=0;i<5;i++){const y=-(i*h/5);n+=`<ellipse cx="-7" cy="${y}" rx="8" ry="3.3" fill="${c}" opacity=".73"/><ellipse cx="7" cy="${y-7}" rx="8" ry="3.3" fill="${c}" opacity=".73"/>`;}return`<svg width="36" height="${h+5}" viewBox="-18 ${-h} 36 ${h+5}"><line x1="0" y1="0" x2="0" y2="${-h}" stroke="${c}" stroke-width="2" opacity=".58"/>${n}</svg>`;}
+  if(pd.type==='ball')return`<svg width="32" height="32" viewBox="-16 -16 32 32"><circle cx="0" cy="-3" r="13" fill="${c}" opacity=".82"/><circle cx="0" cy="-3" r="13" fill="none" stroke="${c}" stroke-width="1.4" stroke-dasharray="3 3" opacity=".38"/></svg>`;
+  return`<svg width="10" height="${h}" viewBox="-5 ${-h} 10 ${h}"><line x1="0" y1="0" x2="0" y2="${-h}" stroke="${c}" stroke-width="3"/></svg>`;
+}
+function decorSVG(pd){
+  if(pd.isCave)return`<svg width="52" height="42" viewBox="0 0 52 42"><rect x="0" y="22" width="52" height="20" rx="4" fill="#5d4037"/><ellipse cx="26" cy="42" rx="25" ry="15" fill="#5d4037"/><ellipse cx="26" cy="35" rx="18" ry="12" fill="#3e2723"/><ellipse cx="26" cy="40" rx="12" ry="6" fill="#1a0f07"/></svg>`;
+  if(pd.isPlecoTube)return`<svg width="34" height="50" viewBox="0 0 34 50"><rect x="5" y="0" width="24" height="50" rx="8" fill="#4e342e"/><ellipse cx="17" cy="0" rx="12" ry="7" fill="#3e2723"/><ellipse cx="17" cy="0" rx="7" ry="4" fill="#1a0f07"/><line x1="5" y1="14" x2="29" y2="14" stroke="#3e2723" stroke-width="1.5"/><line x1="5" y1="27" x2="29" y2="27" stroke="#3e2723" stroke-width="1.5"/></svg>`;
+  if(pd.isCholaDrift||pd.type==='wood')return`<svg width="66" height="30" viewBox="0 0 66 30"><rect x="0" y="12" width="66" height="18" rx="7" fill="#6d4c41"/><rect x="5" y="15" width="7" height="12" rx="2" fill="#4e342e"/><rect x="16" y="13" width="8" height="14" rx="2" fill="#4e342e"/><rect x="32" y="15" width="6" height="12" rx="2" fill="#4e342e"/><rect x="47" y="14" width="7" height="13" rx="2" fill="#4e342e"/></svg>`;
+  if(pd.isSpawnMop)return`<svg width="26" height="46" viewBox="0 0 26 46"><rect x="10" y="0" width="6" height="16" fill="#8d6e63" rx="2"/><line x1="3" y1="16" x2="2" y2="46" stroke="#a5d6a7" stroke-width="1.3"/><line x1="8" y1="16" x2="6" y2="46" stroke="#c8e6c9" stroke-width="1.3"/><line x1="13" y1="16" x2="13" y2="46" stroke="#a5d6a7" stroke-width="1.3"/><line x1="18" y1="16" x2="16" y2="46" stroke="#c8e6c9" stroke-width="1.3"/><line x1="23" y1="16" x2="22" y2="46" stroke="#a5d6a7" stroke-width="1.3"/></svg>`;
+  return`<svg width="36" height="20" viewBox="0 0 36 20"><ellipse cx="18" cy="16" rx="17" ry="7" fill="#795548"/></svg>`;
+}
+
+/* ═══════════════════════════════════════════
+   BIOLOAD
+═══════════════════════════════════════════ */
+function getMaxBio(){
+  let cap=G.tankGallons*1.0;
+  if(G.filter==='hang-on')cap*=1.9;else if(G.filter==='canister')cap*=3.2;
+  let pr=G.plants.reduce((s,p)=>{const f=FLORA[p.type];return s+(f&&!f.isDecor?f.bio:0);},0);
+  if(G.hasCO2)pr*=1.35;cap+=pr*cap;return cap;
+}
+function getCurBio(){return G.fish.reduce((s,f)=>s+(SPECIES[f.species]?.bio||1)*(f.adult?1:.22),0);}
+function getBioPct(){return Math.min(120,Math.round(getCurBio()/getMaxBio()*100));}
+
+/* ═══════════════════════════════════════════
+   LFS ORDERS
+═══════════════════════════════════════════ */
+function genLFS(){
+  G.lfsOrders=[];
+  const have=Object.keys(SPECIES).filter(k=>G.fish.some(f=>f.species===k&&f.adult));
+  if(!have.length)return;
+  have.sort(()=>Math.random()-.5).slice(0,Math.min(3,have.length)).forEach(k=>{
+    const sp=SPECIES[k];
+    const base=unitSellPrice(k);
+    G.lfsOrders.push({species:k,qty:5+Math.floor(Math.random()*14),price:+(base*(sp.isRare?2.2:1.4)).toFixed(2),filled:0,id:G.day+'_'+k});
+  });
+}
+
+/* ═══════════════════════════════════════════
+   UI RENDER
+═══════════════════════════════════════════ */
+function updateHeader(){
+  const p=getBioPct();
+  document.getElementById('hdr-money').textContent='$'+G.money.toFixed(2);
+  document.getElementById('hdr-day').textContent='Day '+G.day;
+  document.getElementById('hdr-tank').textContent=G.tankGallons>=5000?'Pond':G.tankGallons+' gal';
+  document.getElementById('hdr-animals').textContent=G.fish.length;
+  const be=document.getElementById('hdr-bio');be.textContent=p+'%';
+  be.style.color=p>80?'#ff6b6b':p>60?'#ffd54f':'#00c8a8';
+}
+
+function updateTankPanel(){
+  const p=getBioPct();
+  document.getElementById('bio-bar').style.width=Math.min(100,p)+'%';
+  document.getElementById('bio-bar').style.background=p>80?'#ff6b6b':p>60?'#ffd54f':'#00c8a8';
+  document.getElementById('bio-txt').textContent=p+'%';
+  document.getElementById('bio-filter-lbl').textContent='Filter: '+({sponge:'Basic Sponge','hang-on':'Hang-On-Back',canister:'Canister'}[G.filter]);
+  document.getElementById('bio-cap-lbl').textContent='Cap: '+getMaxBio().toFixed(1);
+  // Inhabitants
+  const cnts={};G.fish.forEach(f=>{if(!cnts[f.species])cnts[f.species]={a:0,j:0};if(f.adult)cnts[f.species].a++;else cnts[f.species].j++;});
+  const il=document.getElementById('inhabitants-list');
+  if(!Object.keys(cnts).length){il.innerHTML='<div style="font-size:.54rem;color:var(--dim);padding:5px 0">Tank is empty.</div>';return;}
+  const stressCheck=(k)=>{
+    const sp=SPECIES[k];const total=G.fish.filter(f=>f.species===k).length;
+    return total<(sp.stressMin||1)?`<span style="color:#ff8a65;font-size:.46rem">⚠ stress</span>`:'';
+  };
+  il.innerHTML=Object.entries(cnts).map(([k,c])=>{
+    const sp=SPECIES[k];const s2=unitSellPrice(k).toFixed(2);
+    const juv=c.j>0?`<span style="font-size:.46rem;color:var(--dim)">+${c.j}j</span>`:'';
+    return`<div class="irow">
+      <span class="iname">${sp.isRare?'✦ ':''}<b>${sp.name}</b></span>
+      <span class="icount">${c.a+c.j}</span>${juv}${stressCheck(k)}
+      ${c.a>0?`<button class="sbtn" onclick="sellFish('${k}',1)">-1 $${s2}</button>`:''}
+      ${c.a>=10?`<button class="sbtn" style="background:rgba(255,107,107,.16);border-color:rgba(255,107,107,.42)" onclick="sellFish('${k}',10)">-10 $${(unitSellPrice(k)*10).toFixed(0)}</button>`:''}
+      ${c.a>=5?`<button class="sabtn" onclick="sellFish('${k}',${c.a})">All $${(unitSellPrice(k)*c.a).toFixed(0)}</button>`:''}
+    </div>`;
+  }).join('');
+  // Feeding
+  const fs=document.getElementById('feeder-status'),fc=document.getElementById('feed-cd');
+  if(G.hasAutoFeeder){fs.textContent='✓ Auto-feeder active';fc.textContent='';}
+  else{fs.textContent='';fc.textContent=`Feed needed in: ${Math.max(0,G.feedCountdown)} day(s)`;fc.style.color=G.feedCountdown<=0?'#ff6b6b':'var(--dim)';}
+  document.getElementById('feed-btn').disabled=G.hasAutoFeeder;
+  // Params
+  const am=p>90?'⚠ 2.0 ppm DANGER':p>70?'0.5 ppm elevated':'0 ppm';
+  document.getElementById('tank-params').innerHTML=`Status: ${p<50?'Pristine':p<80?'Stable':'⚠ Overcrowded'}<br>Temp: 76°F<br>pH: ${G.plants.length>4?'7.0':'7.2'}<br>Ammonia: ${am}<br>Cave: ${G.hasCave?'✓':'—'} · Pleco Tube: ${G.hasPlecoTube?'✓':'—'}<br>Spawn Mop: ${G.hasSpawnMop?'✓ +40% fry':'—'} · Chola: ${G.hasCholaDrift?'✓ -25% grow':'—'}`;
+}
+
+// Helper: breed chance display
+function breedChanceStr(sp){
+  if(!sp.bd)return"Won't breed with you";
+  const pctPerDay=((1/sp.bd)*100).toFixed(1);
+  const litter=`${sp.bmin}–${sp.bmax} fry`;
+  const reqs=[];
+  if(sp.pair)reqs.push('needs pair');
+  if(sp.reqCave)reqs.push('needs cave');
+  if(sp.reqPTube)reqs.push('needs pleco tube');
+  if(sp.minG>1)reqs.push(`group of ${sp.minG}+`);
+  return`~${pctPerDay}%/day · ${litter}${reqs.length?' · '+reqs.join(', '):''}`;
+}
+
+function updateShop(){
+  document.getElementById('shop-list').innerHTML=Object.entries(SPECIES)
+    .filter(([k,sp])=>!sp.shopHidden)
+    .map(([k,sp])=>{
+      const qty=sp.pair?2:1,cost=sp.cost*qty;
+      const afford=G.money>=cost,tank=!sp.minTank||G.tankGallons>=sp.minTank;
+      const avail=afford&&tank;
+      const ptx=sp.pair?`$${sp.cost}×2 = $${sp.cost*2}`:sp.cost>=1000?`$${sp.cost.toLocaleString()}`:`$${sp.cost}`;
+      const lock=!tank?` [needs ${sp.minTank>=1000?sp.minTank.toLocaleString()+' gal pond':sp.minTank+'gal'}]`:'';
+      const caveTip=sp.reqCave?' [cave reqd]':sp.reqPTube?' [pleco tube reqd]':'';
+      const predStyle=sp.isPredator?'border-color:rgba(244,67,54,.3);background:rgba(244,67,54,.03)':'';
+      return`<div class="shop-card ${avail?'':'unavailable'}" style="${predStyle}" onclick="buyFish('${k}')">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+          <div><div class="cname">${sp.name}${lock}${caveTip}${sp.isPredator?' ⚠':''}</div><div class="csci">${sp.sci}</div></div>
+          <div style="text-align:right;flex-shrink:0"><div class="cprice">${ptx}</div><div style="font-size:.44rem;color:var(--dim)">sell $${unitSellPrice(k).toFixed(2)}</div></div>
+        </div>
+        <div class="cdesc">${sp.desc}</div>
+        <div class="cbreed">🐣 ${breedChanceStr(sp)}</div>
+        <div class="ctags">${sp.tags.map(t=>`<span class="tag ${t}">${t.replace(/^t/,'')}</span>`).join('')}</div>
+      </div>`;
+    }).join('');
+}
+
+function updateFlora(){
+  const own={};G.plants.forEach(p=>own[p.type]=(own[p.type]||0)+1);
+  // Only real plants here (no isDecor items)
+  document.getElementById('flora-list').innerHTML=Object.entries(FLORA).filter(([,pd])=>!pd.isDecor).map(([k,pd])=>{
+    const cnt=own[k]||0;
+    const atMax=cnt>=10;
+    const afford=G.money>=pd.cost&&!atMax,needSoil=pd.needsSoil&&G.substrate!=='aquasoil';
+    const avail=afford&&!needSoil;
+    return`<div class="shop-card ${avail?'':'unavailable'}" onclick="buyFlora('${k}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+        <div><div class="cname">${pd.name}${needSoil?' [aquasoil]':''}${atMax?' [max]':''}</div><div class="csci">${pd.sci}</div></div>
+        <div style="text-align:right;flex-shrink:0"><div class="cprice">$${pd.cost}</div><div style="font-size:.44rem;color:${atMax?'#ff8a65':'var(--dim)'}">owned: ${cnt}/10</div></div>
+      </div>
+      <div class="cdesc">${pd.desc}</div>
+      ${pd.bio>0?`<div class="ctags"><span class="tag" style="background:rgba(46,125,50,.2);color:#a5d6a7;border:1px solid rgba(76,175,80,.28)">-${Math.round(pd.bio*100)}% bioload</span></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function decorCardsHTML(){
+  const own={};G.plants.forEach(p=>own[p.type]=(own[p.type]||0)+1);
+  return Object.entries(FLORA).filter(([,pd])=>pd.isDecor).map(([k,pd])=>{
+    const afford=G.money>=pd.cost;
+    return`<div class="shop-card ${afford?'':'unavailable'} rarecard" onclick="buyFlora('${k}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+        <div><div class="cname">${pd.name}</div><div class="csci">${pd.sci}</div></div>
+        <div style="text-align:right;flex-shrink:0"><div class="cprice">$${pd.cost}</div><div style="font-size:.44rem;color:var(--dim)">owned: ${own[k]||0}</div></div>
+      </div>
+      <div class="cdesc">${pd.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateEquip(){
+  const ownedIds=new Set(UPGRADES.filter(u=>u.owned).map(u=>u.id));
+  const upgradeHTML=UPGRADES.filter(u=>u.cost>0||u.owned).map(u=>{
+    const pre=!u.req||ownedIds.has(u.req);let st,sc;
+    if(u.owned){st='✓ OWNED';sc='uowned';}
+    else if(!pre){st='Locked';sc='ulocked';}
+    else if(G.money<u.cost){st=`$${u.cost} (need $${(u.cost-G.money).toFixed(0)} more)`;sc='ulocked';}
+    else{st=`Buy $${u.cost}`;sc='ubuy';}
+    return`<div class="urow"><div><div class="uname">${u.name}</div><div class="udesc">${u.desc}</div></div><div class="${sc}" ${sc==='ubuy'?`onclick="buyUpgrade('${u.id}')"`:''}>${st}</div></div>`;
+  }).join('');
+  document.getElementById('equip-list').innerHTML=
+    `<div class="stitle" style="margin-top:0">Decor & Breeding Items</div>${decorCardsHTML()}<div class="stitle">Hardware & Filtration</div>${upgradeHTML}`;
+}
+
+function updateMarket(){
+  const lo=document.getElementById('lfs-orders');
+  lo.innerHTML=G.lfsOrders.length?G.lfsOrders.map(o=>{
+    const sp=SPECIES[o.species];
+    const avail=G.fish.filter(f=>f.species===o.species&&f.adult).length;
+    const can=Math.min(avail,o.qty-o.filled);
+    return`<div class="lfs-order"><div class="lfs-title">${sp.name} × ${o.qty-o.filled} wanted</div><div class="lfs-sub">$${o.price}/each — you have ${avail} adults</div>${can>0?`<button class="lfs-btn" onclick="fillOrder('${o.id}',${can})">Sell ${can} → $${(can*o.price).toFixed(2)}</button>`:'<div style="font-size:.49rem;color:var(--dim);margin-top:3px">Not enough adults</div>'}</div>`;
+  }).join(''):'<div style="font-size:.54rem;color:var(--dim)">No orders. New orders every 7 days.</div>';
+  document.getElementById('price-index').innerHTML=Object.entries(SPECIES).filter(([k,sp])=>!sp.shopHidden||sp.isRare).map(([k,sp])=>`${sp.isRare?'✦ ':''}${sp.name}: <span style="color:var(--teal)">$${unitSellPrice(k).toFixed(2)}</span>${sp.isRare?' <span style="color:#555;font-size:.46rem">(breed-only)</span>':''}<br>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   ACTIONS
+═══════════════════════════════════════════ */
+function buyFish(k){
+  const sp=SPECIES[k];if(sp.shopHidden){toast('Cannot buy — only born naturally.',false);return;}
+  const qty=sp.pair?2:1,cost=sp.cost*qty;
+  if(G.money<cost){toast('Not enough money!',false);return;}
+  if(sp.minTank&&G.tankGallons<sp.minTank){toast(`Needs ${sp.minTank}+ gal!`,false);return;}
+  G.money-=cost;
+  const add=(g)=>{const f={id:G.nextId++,species:k,gender:g,age:12,adult:true,health:100,name:assignName()};G.fish.push(f);return f;};
+  if(sp.pair){add('M');add('F');addEvent(`Bought pair of ${sp.name} for $${cost}${sp.reqCave&&!G.hasCave?' — ⚠ need cave!':sp.reqPTube&&!G.hasPlecoTube?' — ⚠ need pleco tube!':''}`, 'good');}
+  else{add(Math.random()>.5?'M':'F');addEvent(`Bought ${sp.name} for $${cost}`,'good');}
+  toast(`${sp.name} added!`);rebuildFishDOM();updateAll();
+}
+
+function unitSellPrice(k){
+  const sp=SPECIES[k];
+  // Rare fish have cost=0 (unbuyable); sp.sell stores their flat dollar value
+  return sp.isRare ? sp.sell : +(sp.cost*sp.sell);
+}
+function sellFish(k,qty=1){
+  const sp=SPECIES[k];
+  const adults=G.fish.filter(f=>f.species===k&&f.adult).slice(0,qty);
+  if(!adults.length)return;
+  const price=unitSellPrice(k);
+  const earn=+(price*adults.length).toFixed(2);
+  adults.forEach(f=>{G.fish=G.fish.filter(ff=>ff.id!==f.id);rmFish(f.id);});
+  G.money+=earn;addEvent(`Sold ${adults.length}× ${sp.name} for $${earn}`,'good');toast(`Sold for $${earn}!`);updateAll();
+}
+
+function fillOrder(id,qty){
+  const o=G.lfsOrders.find(o=>o.id===id);if(!o)return;
+  const sp=SPECIES[o.species];
+  const adults=G.fish.filter(f=>f.species===o.species&&f.adult);
+  const actual=Math.min(qty,adults.length,o.qty-o.filled);if(!actual){toast('Not enough adults!',false);return;}
+  adults.slice(0,actual).forEach(f=>{G.fish=G.fish.filter(ff=>ff.id!==f.id);rmFish(f.id);});
+  const earn=+(actual*o.price).toFixed(2);G.money+=earn;
+  o.filled+=actual;if(o.filled>=o.qty)G.lfsOrders=G.lfsOrders.filter(oo=>oo.id!==id);
+  addEvent(`LFS: ${actual}× ${sp.name} → $${earn}!`,'rare');toast(`LFS: $${earn}!`);updateAll();
+}
+
+function buyFlora(k){
+  const pd=FLORA[k];if(G.money<pd.cost){toast('Not enough money!',false);return;}
+  if(pd.needsSoil&&G.substrate!=='aquasoil'){toast('Needs Aquasoil!',false);return;}
+  // Limit: max 10 of each plant type
+  const ownedCount=G.plants.filter(p=>p.type===k).length;
+  if(!pd.isDecor&&ownedCount>=10){toast('Maximum 10 of each plant reached!',false);return;}
+  G.money-=pd.cost;G.plants.push({type:k,age:0,x:null});
+  if(pd.isCave)G.hasCave=true;if(pd.isPlecoTube)G.hasPlecoTube=true;
+  if(pd.isSpawnMop)G.hasSpawnMop=true;if(pd.isCholaDrift)G.hasCholaDrift=true;
+  addEvent(`Added ${pd.name}`,'info');toast(`${pd.name} placed!`);renderPlants();updateAll();
+}
+
+function buyUpgrade(id){
+  const u=UPGRADES.find(u=>u.id===id);if(!u||u.owned||G.money<u.cost)return;
+  if(u.req&&!UPGRADES.find(up=>up.id===u.req)?.owned)return;
+  G.money-=u.cost;u.owned=true;
+  if(u.group==='tank')G.tankGallons=u.val;
+  else if(u.group==='filter')G.filter=u.filt;
+  else if(u.group==='soil')G.substrate='aquasoil';
+  else if(u.group==='co2')G.hasCO2=true;
+  else if(u.group==='feeder')G.hasAutoFeeder=true;
+  addEvent(`Purchased: ${u.name}`,'good');toast(`${u.name} installed!`);updateAll();
+}
+
+function feedFish(){
+  if(G.hasAutoFeeder)return;
+  if(!G.fish.length){toast('No fish!',false);return;}
+  if(G.money<0.01){toast('Not enough money!',false);return;}
+  G.money-=0.01;G.feedCountdown=1;addEvent('Fed the fish.','info');toast('Fish fed!');updateAll();
+}
+
+/* ═══════════════════════════════════════════
+   GAME TICK
+═══════════════════════════════════════════ */
+function gameTick(){
+  G.day++;
+  if(G.hasAutoFeeder){if(G.money>=0.01)G.money-=0.01;G.feedCountdown=1;}
+  else G.feedCountdown--;
+  // Aging
+  const gm=G.hasCholaDrift?.75:1;
+  G.fish.forEach(f=>{f.age++;if(!f.adult&&f.age>=Math.ceil(30*gm)){f.adult=true;rebuildFishDOM();}});
+  // Hunger
+  if(!G.hasAutoFeeder&&G.feedCountdown<-1){
+    G.fish.forEach(f=>{f.health=Math.max(0,f.health-5);});
+    if(G.feedCountdown<-4){
+      const d=G.fish.find(f=>f.health===0);
+      if(d){const sp=SPECIES[d.species];G.fish=G.fish.filter(f=>f.id!==d.id);rmFish(d.id);addEvent(`${d.name} the ${sp.name} died of starvation!`,'bad');toast(`⚠ ${d.name} died!`,false);}
+    }
+  }else G.fish.forEach(f=>{f.health=Math.min(100,f.health+2);});
+  // Breeding
+  Object.keys(SPECIES).forEach(k=>{
+    const sp=SPECIES[k];if(!sp.bd)return;
+    const adults=G.fish.filter(f=>f.species===k&&f.adult);
+    const males=adults.filter(f=>f.gender==='M'),females=adults.filter(f=>f.gender==='F');
+    if(!males.length||!females.length)return;
+    if(adults.length<(sp.minG||1))return;
+    if(sp.reqCave&&!G.hasCave)return;
+    if(sp.reqPTube&&!G.hasPlecoTube)return;
+    if(Math.random()>1/sp.bd)return;
+    if(getBioPct()>92)return;
+    let cnt=sp.bmin+Math.floor(Math.random()*(sp.bmax-sp.bmin+1));
+    if(G.hasSpawnMop)cnt=Math.ceil(cnt*1.4);
+    cnt=Math.min(cnt,18);
+    for(let i=0;i<cnt;i++){G.fish.push({id:G.nextId++,species:k,gender:Math.random()>.5?'M':'F',age:0,adult:false,health:100,name:assignName()});}
+    rebuildFishDOM();
+    const fe=Object.values(FE).find(f=>f.species===k);
+    if(fe)spawnParts(fe.x+20,fe.y+10,10,'#e040fb');
+    addEvent(`${sp.name} spawned ${cnt} fry!`,'spawn');
+    if(k==='guppy'&&G.fish.filter(f=>f.species==='guppy').length>40)addEvent('Guppy explosion — sell some!','info');
+  });
+  // Bioload crash
+  const p=getBioPct();
+  if(p>100){
+    const d=G.fish[Math.floor(Math.random()*G.fish.length)];
+    if(d){const sp=SPECIES[d.species];G.fish=G.fish.filter(f=>f.id!==d.id);rmFish(d.id);addEvent(`⚠ ${d.name} the ${sp.name} died — overcrowded!`,'bad');toast('⚠ Fish died — reduce bioload!',false);}
+  }
+  // Arowana predation — slowly eats tank-mates
+  if(G.fish.some(f=>f.species==='arowana'&&f.adult)){
+    if(Math.random()<0.14){
+      const prey=G.fish.filter(f=>f.species!=='arowana'&&f.adult);
+      if(prey.length){
+        const victim=prey[Math.floor(Math.random()*prey.length)];
+        const sp=SPECIES[victim.species];
+        G.fish=G.fish.filter(f=>f.id!==victim.id);rmFish(victim.id);
+        addEvent(`🦅 The Arowana devoured ${victim.name} the ${sp.name}!`,'bad');
+        toast(`⚠ Arowana ate ${victim.name}!`,false);
+      }
+    }
+  }
+  // Rare births
+  if(Math.random()<0.004&&G.fish.some(f=>f.species==='guppy'&&f.adult&&f.gender==='F')){
+    G.fish.push({id:G.nextId++,species:'guppy_plat',gender:Math.random()>.5?'M':'F',age:0,adult:false,health:100,name:assignName()});
+    rebuildFishDOM();addEvent('✨ PLATINUM GUPPY fry appeared!','rare');toast('✨ Rare platinum guppy born!');
+  }
+  if(Math.random()<0.003&&G.fish.some(f=>f.species==='neocaridina'&&f.adult)){
+    // Spawn both genders so breeding is possible
+    ['M','F'].forEach(g=>G.fish.push({id:G.nextId++,species:'bvshrimp',gender:g,age:0,adult:false,health:100,name:assignName()}));
+    rebuildFishDOM();addEvent('✨ BLUE VELVET SHRIMP pair appeared!','rare');toast('✨ Rare blue velvet shrimp (M+F) born!');
+  }
+  // LFS orders
+  if(G.day%7===0)genLFS();
+  updateAll();
+}
+
+/* ═══════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════ */
+function rebuildFishDOM(){
+  const ex=new Set(Object.keys(FE).map(Number)),cur=new Set(G.fish.map(f=>f.id));
+  ex.forEach(id=>{if(!cur.has(id))rmFish(id);});
+  G.fish.forEach(f=>{if(!ex.has(f.id))createFishDOM(f);});
+}
+
+function switchTab(n){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  const idx=['tank','fish','plants','equip','market'].indexOf(n);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById(`pane-${n}`).classList.add('active');
+  if(n==='fish')updateShop();if(n==='plants')updateFlora();
+  if(n==='equip')updateEquip();if(n==='market')updateMarket();
+}
+
+function addEvent(msg,type='info'){
+  G.events.unshift({msg,type,day:G.day});if(G.events.length>100)G.events.pop();
+  const el=document.getElementById('event-log');
+  if(el)el.innerHTML=G.events.map(e=>`<div class="el-${e.type}"><span style="color:#1e3d4a;font-size:.47rem">D${e.day} </span>${e.msg}</div>`).join('');
+}
+
+function toast(msg,good=true){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.style.borderColor=good?'var(--teal)':'var(--coral)';t.style.color=good?'var(--mint)':'var(--coral)';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2700);
+}
+
+function updateAll(){
+  updateHeader();updateTankPanel();
+  const a=document.querySelector('.tab.active')?.textContent.toLowerCase().trim();
+  if(a==='fish')updateShop();if(a==='plants')updateFlora();
+  if(a==='equipment')updateEquip();if(a==='market')updateMarket();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CHILL-HOP MUSIC ENGINE — Web Audio API procedural lo-fi
+   ● 72 BPM with 8th-note swing  ● Vinyl crackle layer
+   ● Mellow piano melody (pentatonic)  ● Warm pad chords
+   ● Groovy swung bass  ● Lazy brushed-drum kit
+   ● Tape wow/flutter pitch drift  ● Infinite non-repeating
+   ════════════════════════════════════════════════════════════ */
+let AC=null,masterGain=null,musicActive=false,pumpTimer=null,nextBar=0,globalBar=0;
+
+// ─── Tuning ───────────────────────────────────────────────
+const BPM=72, BEAT=60/BPM, BAR=BEAT*4;
+// C minor pentatonic semitone offsets from C3 (130.81 Hz)
+const C3=130.81;
+const PENT=[0,3,7,10,12,15,19,22,24,27];// C Eb G Bb (two octaves)
+// Lo-fi chord prog: Cm - Ab - Eb - Bb (i-VI-III-VII)
+const CHORDS=[[0,7,10],[8,15,20],[3,10,15],[10,17,22]];
+// Chord bass notes (semitones from C)
+const BASS_ROOTS=[0,8,3,10];
+
+function semHz(s){return C3*Math.pow(2,s/12);}
+
+function initAudio(){
+  if(AC)return;
+  AC=new(window.AudioContext||window.webkitAudioContext)();
+  masterGain=AC.createGain();
+  masterGain.gain.setValueAtTime(0,AC.currentTime);
+  // Warm master EQ: hi-shelf cut (lo-fi feel), gentle lowpass
+  const shelf=AC.createBiquadFilter();
+  shelf.type='highshelf';shelf.frequency.value=5000;shelf.gain.value=-10;
+  const lp=AC.createBiquadFilter();
+  lp.type='lowpass';lp.frequency.value=8000;lp.Q.value=0.5;
+  masterGain.connect(shelf);shelf.connect(lp);lp.connect(AC.destination);
+}
+
+// ─── Primitive instrument builders ────────────────────────
+
+function envGain(g,start,atk,sus,rel,peak){
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.linearRampToValueAtTime(peak,start+atk);
+  g.gain.setValueAtTime(peak,start+sus);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+sus+rel);
+}
+
+function osc(type,freq,peak,start,dur,detune=0){
+  if(!AC)return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.value=freq;if(detune)o.detune.value=detune;
+  envGain(g,start,0.012,dur*0.55,dur*0.42,peak);
+  o.connect(g);g.connect(masterGain);o.start(start);o.stop(start+dur+0.08);
+}
+
+function noise(peak,start,dur,lpFreq=5000,hpFreq=0){
+  if(!AC)return;
+  const len=Math.ceil(AC.sampleRate*Math.max(dur,0.05));
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const src=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain();
+  src.buffer=buf;lp.type='lowpass';lp.frequency.value=lpFreq;
+  if(hpFreq){const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=hpFreq;src.connect(hp);hp.connect(lp);}else{src.connect(lp);}
+  lp.connect(g);g.connect(masterGain);
+  g.gain.setValueAtTime(0.0001,start);g.gain.linearRampToValueAtTime(peak,start+0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  src.start(start);src.stop(start+dur+0.02);
+}
+
+// ─── Drum kit ─────────────────────────────────────────────
+
+function kick(t,vel=0.6){
+  if(!AC)return;
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+0.18);
+  g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.28);
+  o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.3);
+  noise(vel*0.08,t,0.04,300);// thump transient
+}
+
+function snare(t,vel=0.45){
+  // Snare body (pitched down)
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(100,t+0.08);
+  g.gain.setValueAtTime(vel*0.6,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+  o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.2);
+  // Snare wires (filtered noise)
+  noise(vel*0.55,t,0.14,6000,800);
+}
+
+function hihat(t,vel=0.08,open=false){
+  noise(vel,t,open?0.18:0.032,12000,7000);
+}
+
+function rimshot(t,vel=0.12){
+  // Ghost rim — high pitched click
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type='square';o.frequency.value=900;
+  g.gain.setValueAtTime(vel,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.04);
+  o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+0.05);
+}
+
+// ─── Instruments ──────────────────────────────────────────
+
+function bassNote(semis,start,dur,vel=0.28){
+  if(!AC)return;
+  const freq=semHz(semis-12);// one octave lower
+  const o=AC.createOscillator(),lp=AC.createBiquadFilter(),g=AC.createGain();
+  o.type='sawtooth';o.frequency.value=freq;
+  lp.type='lowpass';lp.frequency.value=380;lp.Q.value=2.2;
+  // Lo-fi tape wow: slight pitch wobble
+  o.detune.setValueAtTime(0,start);o.detune.linearRampToValueAtTime(6,start+dur*0.3);o.detune.linearRampToValueAtTime(-3,start+dur*0.7);
+  g.gain.setValueAtTime(0.0001,start);g.gain.linearRampToValueAtTime(vel,start+0.02);
+  g.gain.setValueAtTime(vel,start+dur-0.05);g.gain.linearRampToValueAtTime(0.0001,start+dur);
+  o.connect(lp);lp.connect(g);g.connect(masterGain);o.start(start);o.stop(start+dur+0.06);
+}
+
+function pad(chordSemis,start,dur,vel=0.035){
+  if(!AC)return;
+  chordSemis.forEach((s,i)=>{
+    // Three detuned sines per chord tone = warm pad
+    [-4,0,5].forEach(detune=>{
+      const o=AC.createOscillator(),g=AC.createGain();
+      o.type='sine';o.frequency.value=semHz(s);o.detune.value=detune;
+      const pk=vel*(i===0?1.0:i===1?0.75:0.5);
+      g.gain.setValueAtTime(0.0001,start);g.gain.linearRampToValueAtTime(pk,start+0.6);
+      g.gain.setValueAtTime(pk,start+dur-0.8);g.gain.linearRampToValueAtTime(0.0001,start+dur);
+      o.connect(g);g.connect(masterGain);o.start(start);o.stop(start+dur+0.15);
+    });
+  });
+}
+
+function pianoNote(semis,start,dur,vel=0.06){
+  if(!AC)return;
+  // Mellow piano = sine (fundamental) + light triangle (2nd harmonic) + fast decay
+  const freq=semHz(semis);
+  [['sine',1.0],['triangle',0.3],['sine',0.15]].forEach(([type,mix],hi)=>{
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=freq*(hi===2?2:1);
+    const pk=vel*mix;
+    g.gain.setValueAtTime(0.0001,start);g.gain.linearRampToValueAtTime(pk,start+0.01);
+    g.gain.exponentialRampToValueAtTime(pk*0.25,start+dur*0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+    o.connect(g);g.connect(masterGain);o.start(start);o.stop(start+dur+0.05);
+  });
+}
+
+// ─── Vinyl crackle ────────────────────────────────────────
+function crackle(barStart,barDur){
+  if(!AC)return;
+  // ~3-5 random pops per bar
+  const n=3+Math.floor(Math.random()*3);
+  for(let i=0;i<n;i++){
+    const t=barStart+Math.random()*barDur;
+    const vel=0.01+Math.random()*0.028;
+    noise(vel,t,0.008+Math.random()*0.025,5000+Math.random()*7000);
+  }
+  // Occasional surface noise undertow
+  if(Math.random()<0.4){noise(0.006+Math.random()*0.008,barStart,barDur*0.9,1800);}
+}
+
+// ─── Swing helper ─────────────────────────────────────────
+// s = step 0-7 in 8th notes; swing pushes odd steps forward
+function sw(barStart,step,swingAmt=0.055){
+  const t=barStart+step*BEAT*0.5;
+  return step%2===1 ? t+swingAmt : t;
+}
+
+// ─── Schedule one bar ─────────────────────────────────────
+function scheduleBar(barStart,barIdx){
+  const ci=barIdx%CHORDS.length;
+  const chord=CHORDS[ci];
+  const bassRoot=BASS_ROOTS[ci];
+  const swing=0.048+Math.random()*0.012;// slight variation
+
+  // ── DRUMS ──────────────────────────────────────────────
+  kick(barStart);                            // 1
+  kick(barStart+BEAT*2+0.06);               // 3 (slightly late, lazy feel)
+  snare(sw(barStart,2,swing));              // 2
+  snare(sw(barStart,6,swing));              // 4
+  // Open hi-hat on off-beats (2& 4&)
+  hihat(sw(barStart,1,swing),0.055);
+  hihat(sw(barStart,3,swing),0.05);
+  hihat(sw(barStart,5,swing),0.06);
+  hihat(sw(barStart,7,swing),0.05);
+  // Closed hats on beats 1,3
+  hihat(barStart,0.04);
+  hihat(barStart+BEAT*2,0.038);
+  // Ghost snares (random)
+  if(Math.random()>.55)rimshot(sw(barStart,3,swing)-BEAT*0.25,0.08);
+  if(Math.random()>.65)rimshot(sw(barStart,5,swing)+BEAT*0.1,0.07);
+  // Occasional open hat
+  if(Math.random()>.7)hihat(sw(barStart,5,swing),0.12,true);
+
+  // ── PAD CHORDS (every 2 bars) ──────────────────────────
+  if(barIdx%2===0) pad(chord,barStart,BAR*2,0.030+Math.random()*0.01);
+
+  // ── BASS GROOVE ────────────────────────────────────────
+  // Root on 1
+  bassNote(bassRoot,barStart,BEAT*0.85,0.26);
+  // Groove fills
+  const fills=[
+    [bassRoot,0.7,BEAT*0.4],
+    [bassRoot+3,1.4,BEAT*0.35],
+    [bassRoot,2.0,BEAT*0.5],
+    [bassRoot+7,2.55,BEAT*0.3],
+    [bassRoot,3.0,BEAT*0.7],
+  ];
+  fills.forEach(([note,step,dur])=>{
+    if(Math.random()>0.32)bassNote(note,barStart+step*BEAT,dur,0.18+Math.random()*0.08);
+  });
+
+  // ── PIANO MELODY ────────────────────────────────────────
+  // Sparse, improvised — ~40% chance each 8th note, with rests
+  const melSteps=[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,6.5,7,7.5];
+  let lastNote=-99;
+  melSteps.forEach((step,si)=>{
+    if(Math.random()>0.38)return;// sparse!
+    // Bias toward chord tones, occasionally step outside
+    let semis;
+    if(Math.random()<0.65){semis=chord[Math.floor(Math.random()*chord.length)];}
+    else{semis=PENT[Math.floor(Math.random()*PENT.length)];}
+    // Avoid repeating same note twice in a row
+    if(semis===lastNote&&Math.random()<0.7)semis=PENT[Math.floor(Math.random()*PENT.length)];
+    lastNote=semis;
+    // Occasionally go up an octave for sparkle
+    if(Math.random()<0.12)semis+=12;
+    const noteDur=BEAT*(0.2+Math.random()*0.7);
+    const vel=0.038+Math.random()*0.052;
+    pianoNote(semis,sw(barStart,step*2,swing*0.5),noteDur,vel);
+  });
+
+  // ── VINYL CRACKLE ──────────────────────────────────────
+  crackle(barStart,BAR);
+}
+
+// ─── Scheduler pump ───────────────────────────────────────
+const LOOK_AHEAD_BARS=12;// keep this many bars pre-scheduled
+
+function pump(){
+  if(!musicActive||!AC)return;
+  const now=AC.currentTime;
+  const lookAhead=LOOK_AHEAD_BARS*BAR;
+  while(nextBar<now+lookAhead){
+    scheduleBar(nextBar,globalBar);
+    nextBar+=BAR;globalBar++;
+  }
+  pumpTimer=setTimeout(pump,1800);
+}
+
+// ─── Public controls ──────────────────────────────────────
+function startMusic(){
+  initAudio();if(musicActive)return;
+  if(AC.state==='suspended')AC.resume();
+  musicActive=true;
+  nextBar=AC.currentTime+0.12;globalBar=0;
+  // Fade in
+  masterGain.gain.cancelScheduledValues(AC.currentTime);
+  masterGain.gain.setValueAtTime(0,AC.currentTime);
+  masterGain.gain.linearRampToValueAtTime(0.52,AC.currentTime+2.5);
+  pump();updateMusicUI();
+}
+
+function stopMusic(){
+  musicActive=false;clearTimeout(pumpTimer);
+  if(AC&&masterGain){
+    masterGain.gain.cancelScheduledValues(AC.currentTime);
+    masterGain.gain.linearRampToValueAtTime(0,AC.currentTime+1.5);
+  }
+  updateMusicUI();
+}
+
+function toggleMusic(){if(musicActive)stopMusic();else startMusic();}
+
+function setMusicVol(v){
+  if(!AC||!masterGain)return;
+  masterGain.gain.cancelScheduledValues(AC.currentTime);
+  masterGain.gain.setValueAtTime(masterGain.gain.value,AC.currentTime);
+  masterGain.gain.linearRampToValueAtTime(parseFloat(v),AC.currentTime+0.1);
+}
+
+function updateMusicUI(){
+  const btn=document.getElementById('music-btn');if(!btn)return;
+  btn.textContent=musicActive?'♪ ON':'♪ OFF';
+  btn.style.color=musicActive?'var(--mint)':'var(--dim)';
+  btn.style.borderColor=musicActive?'rgba(127,255,212,.4)':'rgba(90,140,160,.25)';
+}
+
+/* ─── DEV TOOLS ──────────────────────────────────────────── */
+const DEV={
+  money:()=>{G.money+=500;updateAll();console.log('💰 +$500');},
+  fastTime:()=>{document.getElementById('speed-slider').value=10;setSpeed(10);console.log('⏩ 10× speed');},
+  normalTime:()=>{document.getElementById('speed-slider').value=1;setSpeed(1);console.log('⏱ normal');},
+  spawnAll:()=>{
+    Object.keys(SPECIES).filter(k=>!SPECIES[k].shopHidden).forEach(k=>{
+      const sp=SPECIES[k];if(sp.minTank&&G.tankGallons<sp.minTank)return;
+      if(sp.pair){G.fish.push({id:G.nextId++,species:k,gender:'M',age:30,adult:true,health:100,name:assignName()});G.fish.push({id:G.nextId++,species:k,gender:'F',age:30,adult:true,health:100,name:assignName()});}
+      else{G.fish.push({id:G.nextId++,species:k,gender:'M',age:30,adult:true,health:100,name:assignName()});}
+    });rebuildFishDOM();updateAll();console.log('🐟 All species spawned');
+  },
+  maxUpgrades:()=>{UPGRADES.forEach(u=>{u.owned=true;if(u.group==='tank')G.tankGallons=u.val||G.tankGallons;else if(u.group==='filter')G.filter=u.filt||G.filter;else if(u.group==='soil')G.substrate='aquasoil';else if(u.group==='co2')G.hasCO2=true;else if(u.group==='feeder')G.hasAutoFeeder=true;});updateAll();console.log('⬆️ All upgrades');},
+  spawnRares:()=>{
+    G.fish.push({id:G.nextId++,species:'guppy_plat',gender:'M',age:30,adult:true,health:100,name:assignName()});
+    G.fish.push({id:G.nextId++,species:'guppy_plat',gender:'F',age:30,adult:true,health:100,name:assignName()});
+    G.fish.push({id:G.nextId++,species:'bvshrimp',gender:'M',age:30,adult:true,health:100,name:assignName()});
+    G.fish.push({id:G.nextId++,species:'bvshrimp',gender:'F',age:30,adult:true,health:100,name:assignName()});
+    rebuildFishDOM();updateAll();console.log('✨ Rares spawned (M+F pairs)');
+  },
+  state:()=>console.log(JSON.parse(JSON.stringify(G))),
+  help:()=>console.log('DEV commands:\n  DEV.money()        +$500\n  DEV.fastTime()     10× tick speed\n  DEV.normalTime()   1× tick speed\n  DEV.spawnAll()     all purchasable species\n  DEV.maxUpgrades()  all equipment\n  DEV.spawnRares()   platinum guppy + blue velvet\n  DEV.state()        log game state object'),
+};
+
+/* ═══════════════════════════════════════════
+   INTRO ANIMATION
+═══════════════════════════════════════════ */
+function drawPA(ctx,rows,pal,ox,oy,sc){
+  for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){const ch=rows[y][x];if(ch==='.')continue;ctx.fillStyle=pal[ch]||'#fff';ctx.fillRect(ox+x*sc,oy+y*sc,sc,sc);}
+}
+function introLoop(){
+  const cvs=document.getElementById('intro-canvas');if(!cvs)return;
+  const ctx=cvs.getContext('2d');ctx.clearRect(0,0,460,106);
+  const g=ctx.createLinearGradient(0,0,0,106);g.addColorStop(0,'#05111e');g.addColorStop(1,'#0b2540');
+  ctx.fillStyle=g;ctx.fillRect(0,0,460,106);
+  const t=Date.now()/1000;
+  drawPA(ctx,GUPPY_M_PIX,GUPPY_M_PAL,Math.round(35+Math.sin(t*.65)*55),32,3);
+  drawPA(ctx,GUPPY_F_PIX,GUPPY_F_PAL,Math.round(200+Math.sin(t*.5+1)*45),36,3);
+  drawPA(ctx,NEON_PIX,NEON_PAL,Math.round(330+Math.sin(t*.7)*38),35,3);
+  requestAnimationFrame(introLoop);
+}
+
+/* ═══════════════════════════════════════════
+   START GAME
+═══════════════════════════════════════════ */
+function startGame(){
+  document.getElementById('intro-overlay').style.transition='opacity .75s';
+  document.getElementById('intro-overlay').style.opacity='0';
+  setTimeout(()=>document.getElementById('intro-overlay').remove(),780);
+  G.fish.forEach(f=>createFishDOM(f));
+  animGo=true;requestAnimationFrame(animateFish);
+  initCondensation();
+  setInterval(spawnBubble,2700);
+  G.tickInterval=setInterval(gameTick,G.tickSpeed);
+  genLFS();
+  const n1=G.fish[0]?.name,n2=G.fish[1]?.name;
+  addEvent(`Welcome! ${n1} and ${n2} — two fancy guppies — are ready.`,'good');
+  addEvent('Feed them, breed them, plant the tank, sell to the LFS!','info');
+  updateAll();renderPlants();
+  // Auto-start chill music (user click on Start = valid gesture)
+  setTimeout(startMusic,600);
+  console.log('%cAquascape Dev Console','color:#00c8a8;font-size:14px;font-family:monospace;font-weight:bold');
+  console.log('%cType DEV.help() for cheats','color:#7fffd4;font-family:monospace;');
+}
+
+window.addEventListener('load',()=>requestAnimationFrame(introLoop));
+</script>
+</body>
+</html>
